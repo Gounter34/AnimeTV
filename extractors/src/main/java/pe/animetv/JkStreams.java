@@ -31,13 +31,30 @@ final class JkStreams {
         return java.util.List.copyOf(candidates);
     }
     static String wishUrl(Document d,String page)throws Exception{return wishUrls(d,page).get(0);}
-    static Stream streamwish(String url,String episode)throws Exception{
-        LatStreams.Page page=LatStreams.page(url,episode);Exception last=null;
+    /** Rotator hosts (hgcloud.to and siblings) answer with a JS loader; the player lives on these mirrors. */
+    static final java.util.Set<String> ROTATORS=java.util.Set.of("hgcloud.to","hglink.to","dhcplay.com");
+    static final java.util.List<String> MIRRORS=java.util.List.of("hanerix.com","audinifer.com","vibuxer.com","hgplaycdn.com","hglamioz.com","niramirus.com","playnixes.com","medixiru.com");
+    static java.util.List<String> targets(String url){
+        java.util.List<String> out=new java.util.ArrayList<>();out.add(url);HttpUrl original=HttpUrl.parse(url);
+        if(original!=null&&original.isHttps()&&(ROTATORS.contains(original.host())||ROTATORS.contains(original.host().replaceFirst("^www\\.",""))))
+            for(String mirror:MIRRORS){String candidate=original.newBuilder().host(mirror).build().toString();if(!out.contains(candidate))out.add(candidate);}
+        return out;
+    }
+    static Stream resolvePage(LatStreams.Page page)throws Exception{
+        Exception last=null;
         for(String direct:wishUrls(page.document(),page.url()))try{
             boolean hls=direct.contains(".m3u8")||direct.contains("master.txt");
             if(hls)NativeStreams.checkHls(direct,page.url());
             return new Stream(direct,page.url(),hls?"application/x-mpegURL":"video/mp4");
         }catch(Exception failure){last=failure;}
+        throw last!=null?last:new IOException("Streamwish: vídeo eliminado o enlace no disponible");
+    }
+    static Stream streamwish(String url,String episode)throws Exception{
+        Exception last=null;
+        for(String target:targets(url)){
+            LatStreams.Page page;try{page=LatStreams.page(target,episode);}catch(Exception failure){last=failure;continue;}
+            try{return resolvePage(page);}catch(Exception failure){last=failure;}
+        }
         throw new IOException("Streamwish: ninguna ruta de vídeo accesible",last);
     }
 }

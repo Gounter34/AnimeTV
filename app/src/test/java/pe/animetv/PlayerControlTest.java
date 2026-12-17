@@ -81,4 +81,75 @@ public class PlayerControlTest {
  }
 
  @Test public void backgroundCancelsPendingExtraction()throws Exception{java.util.concurrent.FutureTask<Void> pending=new java.util.concurrent.FutureTask<>(()->null);set("extractionTask",pending);controller.pause();assertTrue(pending.isCancelled());assertNull(get("extractionTask"));}
+
+ @Test public void mediaRewindAndFastForwardUseConfiguredStep()throws Exception{
+  activity.dispatchKeyEvent(new KeyEvent(KeyEvent.ACTION_DOWN,KeyEvent.KEYCODE_MEDIA_FAST_FORWARD));assertEquals(15000,position);
+  ((Store)get("store")).seconds("forward",10);
+  activity.dispatchKeyEvent(new KeyEvent(KeyEvent.ACTION_DOWN,KeyEvent.KEYCODE_MEDIA_REWIND));assertEquals(5000,position);
+  ((Store)get("store")).seconds("forward",5);
+ }
+ @Test public void mediaNextAndPreviousChangeEpisodeAndStopAtEnds()throws Exception{
+  activity.dispatchKeyEvent(new KeyEvent(KeyEvent.ACTION_DOWN,KeyEvent.KEYCODE_MEDIA_NEXT));assertEquals(2,get("index"));
+  activity.dispatchKeyEvent(new KeyEvent(KeyEvent.ACTION_DOWN,KeyEvent.KEYCODE_MEDIA_NEXT));assertEquals(2,get("index"));assertEquals("No hay siguiente episodio.",((TextView)get("status")).getText().toString());
+  activity.dispatchKeyEvent(new KeyEvent(KeyEvent.ACTION_DOWN,KeyEvent.KEYCODE_MEDIA_PREVIOUS));assertEquals(1,get("index"));
+  activity.dispatchKeyEvent(new KeyEvent(KeyEvent.ACTION_DOWN,KeyEvent.KEYCODE_MEDIA_PREVIOUS));assertEquals(0,get("index"));
+  activity.dispatchKeyEvent(new KeyEvent(KeyEvent.ACTION_DOWN,KeyEvent.KEYCODE_MEDIA_PREVIOUS));assertEquals(0,get("index"));assertEquals("No hay episodio anterior.",((TextView)get("status")).getText().toString());
+ }
+ @Test public void mediaPlayAndPauseFollowPlaybackState(){
+  activity.dispatchKeyEvent(new KeyEvent(KeyEvent.ACTION_DOWN,KeyEvent.KEYCODE_MEDIA_PLAY));assertTrue(playing);
+  activity.dispatchKeyEvent(new KeyEvent(KeyEvent.ACTION_DOWN,KeyEvent.KEYCODE_MEDIA_PLAY));assertTrue(playing);
+  activity.dispatchKeyEvent(new KeyEvent(KeyEvent.ACTION_DOWN,KeyEvent.KEYCODE_MEDIA_PAUSE));assertFalse(playing);
+  activity.dispatchKeyEvent(new KeyEvent(KeyEvent.ACTION_DOWN,KeyEvent.KEYCODE_MEDIA_PAUSE));assertFalse(playing);
+ }
+ @Test public void advancingToEndSuggestsNextEpisode()throws Exception{
+  position=1498000;activity.dispatchKeyEvent(new KeyEvent(KeyEvent.ACTION_DOWN,KeyEvent.KEYCODE_DPAD_RIGHT));
+  assertEquals(1500000,position);android.app.AlertDialog dialog=org.robolectric.shadows.ShadowAlertDialog.getLatestAlertDialog();assertNotNull(dialog);assertTrue(dialog.isShowing());dialog.dismiss();
+ }
+ @Test public void resizeModeIsAppliedPersistedAndRestoredByPlayer()throws Exception{
+  Store store=(Store)get("store");androidx.media3.ui.PlayerView view=(androidx.media3.ui.PlayerView)get("surface");
+  assertEquals(androidx.media3.ui.AspectRatioFrameLayout.RESIZE_MODE_FIT,view.getResizeMode());
+  Method choose=PlayerActivity.class.getDeclaredMethod("chooseResize");choose.setAccessible(true);choose.invoke(activity);
+  android.app.AlertDialog dialog=org.robolectric.shadows.ShadowAlertDialog.getLatestAlertDialog();assertNotNull(dialog);assertEquals(3,dialog.getListView().getAdapter().getCount());
+  dialog.getListView().performItemClick(null,1,1);
+  int zoom=androidx.media3.ui.AspectRatioFrameLayout.RESIZE_MODE_ZOOM;
+  assertEquals(zoom,view.getResizeMode());assertEquals(zoom,store.resizeMode());assertEquals("Imagen: Recortar",((TextView)get("status")).getText().toString());
+  store.resizeMode(androidx.media3.ui.AspectRatioFrameLayout.RESIZE_MODE_FIT);
+ }
+ @Test public void imageOptionIsListedInPlaybackDrawer()throws Exception{
+  Store store=(Store)get("store");store.resizeMode(androidx.media3.ui.AspectRatioFrameLayout.RESIZE_MODE_ZOOM);
+  Method method=PlayerActivity.class.getDeclaredMethod("playerOptions");method.setAccessible(true);method.invoke(activity);
+  android.app.Dialog dialog=org.robolectric.shadows.ShadowDialog.getLatestDialog();
+  boolean listed=false;for(View view:descendants((ViewGroup)dialog.getWindow().getDecorView()))if(view instanceof TextView&&"Imagen".contentEquals(((TextView)view).getText()))listed=true;
+  assertTrue(listed);dialog.dismiss();store.resizeMode(androidx.media3.ui.AspectRatioFrameLayout.RESIZE_MODE_FIT);
+ }
+ @Test public void rebufferingShowsLoadingNoticeAndDiagnostic()throws Exception{
+  Object original=get("player");Timeline timeline=((ExoPlayer)original).getCurrentTimeline();
+  ExoPlayer buffering=(ExoPlayer)Proxy.newProxyInstance(ExoPlayer.class.getClassLoader(),new Class<?>[]{ExoPlayer.class},(p,m,a)->{switch(m.getName()){case "getPlaybackState":return Player.STATE_BUFFERING;case "getCurrentPosition":return 42000L;case "getCurrentTimeline":return timeline;case "getDuration":return 1500000L;default:if(m.getReturnType()==boolean.class)return false;if(m.getReturnType()==int.class)return 0;if(m.getReturnType()==long.class)return 0L;return null;}});
+  set("player",buffering);((Runnable)get("rebuffering")).run();
+  assertEquals("Cargando…",((TextView)get("status")).getText().toString());assertEquals(View.VISIBLE,((View)get("status")).getVisibility());
+  assertTrue(((Store)get("store")).diagnostics().contains("Recarga en posición=42000"));
+ }
+ @Test public void finishingEpisodeRemovesItFromContinueWatching()throws Exception{
+  Store store=(Store)get("store");activity.getIntent().putExtra("animeUrl","https://example.org/anime").putExtra("title","Prueba");
+  store.rememberAnime(new Anime("Prueba","https://example.org/anime","https://example.org/img.jpg"));store.lastEpisode("https://example.org/anime","https://example.org/2");store.progress("https://example.org/2",60000,1500000);
+  set("firstFrame",true);position=1430000;((Runnable)get("ticker")).run();
+  assertEquals(0,store.history().length());assertTrue(store.watched("https://example.org/2"));assertEquals(1430000,store.position("https://example.org/2"));
+ }
+ @Test public void movingToNextEpisodeReappearsInContinueWatchingWithArtwork()throws Exception{
+  Store store=(Store)get("store");activity.getIntent().putExtra("animeUrl","https://example.org/anime").putExtra("title","Prueba");
+  store.rememberAnime(new Anime("Prueba","https://example.org/anime","https://example.org/img.jpg"));store.lastEpisode("https://example.org/anime","https://example.org/2");
+  Method change=PlayerActivity.class.getDeclaredMethod("changeEpisode",int.class);change.setAccessible(true);change.invoke(activity,2);
+  assertEquals(1,store.history().length());assertEquals("https://example.org/anime",store.history().optJSONObject(0).optString("url"));assertEquals("https://example.org/img.jpg",store.history().optJSONObject(0).optString("image"));
+  assertEquals("https://example.org/3",store.lastEpisode("https://example.org/anime"));
+ }
+ @Test public void speedPickerKeepsFocusOnSpeedButtonAfterChange()throws Exception{
+  ((Store)get("store")).speed(1f);controlsReady();up();
+  LinearLayout actions=(LinearLayout)get("actions");View speedButton=actions.findViewWithTag("speed");assertNotNull(speedButton);assertTrue(speedButton.requestFocus());
+  Method choose=PlayerActivity.class.getDeclaredMethod("chooseSpeed");choose.setAccessible(true);choose.invoke(activity);
+  android.app.AlertDialog dialog=org.robolectric.shadows.ShadowAlertDialog.getLatestAlertDialog();dialog.getListView().performItemClick(null,5,5);
+  View root=(View)get("root");root.measure(View.MeasureSpec.makeMeasureSpec(1920,View.MeasureSpec.EXACTLY),View.MeasureSpec.makeMeasureSpec(1080,View.MeasureSpec.EXACTLY));root.layout(0,0,1920,1080);
+  controller.windowFocusChanged(true);
+  View restored=actions.findViewWithTag("speed");assertNotNull(restored);assertEquals("Velocidad · 1.5×",String.valueOf(restored.getContentDescription()));assertTrue(restored.hasFocus());
+  ((Store)get("store")).speed(1f);
+ }
 }

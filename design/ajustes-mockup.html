@@ -1,0 +1,148 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>AnimeTV · Mockup Ajustes 1920×1080</title>
+<link rel="stylesheet" href="mockup.css">
+<style>
+  .side-chip .logo.ver{background:linear-gradient(140deg,#49A6FF,#5B5BF0);font-size:15px}
+  .layout{display:flex;gap:24px;margin-top:26px;flex:1;min-height:0}
+  .tabs{width:312px;flex:none;display:flex;flex-direction:column;gap:12px}
+  .tab{display:flex;align-items:center;gap:14px;height:68px;padding:0 18px;border-radius:20px;background:rgba(18,25,37,.80);border:1px solid rgba(255,255,255,.08);color:#B9C7DA;font-size:19px;font-weight:700;position:relative}
+  .tab .ib{width:38px;height:38px;border-radius:12px;display:grid;place-items:center;background:rgba(255,255,255,.05);color:#8A99AE;flex:none}
+  .tab .ib svg{width:21px;height:21px}
+  .tab.on{color:#fff;background:linear-gradient(90deg,rgba(46,139,255,.32),rgba(46,139,255,.07));border-color:rgba(102,204,255,.55);box-shadow:0 12px 30px rgba(46,139,255,.18)}
+  .tab.on .ib{background:linear-gradient(140deg,rgba(73,166,255,.4),rgba(46,139,255,.16));color:#9EDBFF}
+  .tab.on::before{content:"";position:absolute;left:-1px;top:15px;bottom:15px;width:4px;border-radius:0 5px 5px 0;background:linear-gradient(180deg,#7AD4FF,#2E8BFF);box-shadow:0 0 14px rgba(102,204,255,.8)}
+  .tip{margin-top:6px;display:flex;gap:12px;padding:16px;border-radius:18px;background:rgba(46,139,255,.08);border:1px solid rgba(102,204,255,.20);font-size:13.5px;line-height:1.45;color:#A9C4E0}
+  .tip svg{width:20px;height:20px;flex:none;color:#7AD4FF;margin-top:1px}
+
+  .panel{flex:1;min-width:0;align-self:flex-start;padding:28px 34px 30px;border-radius:24px;background:rgba(13,18,27,.76);border:1px solid rgba(255,255,255,.07);box-shadow:0 24px 54px rgba(0,0,0,.35)}
+  .panel .head{display:flex;align-items:flex-end;justify-content:space-between;padding-bottom:18px;border-bottom:1px solid rgba(255,255,255,.07)}
+  .panel .head h2{font-size:28px;font-weight:800;letter-spacing:-.3px}
+  .panel .head p{margin-top:5px;font-size:14.5px;color:#93A3B8}
+  .panel .head .auto{font-size:12.5px;font-weight:700;color:#8FD6FF;padding:6px 12px;border-radius:14px;background:rgba(46,139,255,.13);border:1px solid rgba(102,204,255,.25)}
+
+  .rows{display:flex;flex-direction:column;gap:14px;margin-top:20px}
+  .row{display:flex;align-items:center;gap:16px;min-height:88px;padding:12px 20px 12px 14px;border-radius:18px;background:rgba(20,27,39,.82);border:1px solid rgba(255,255,255,.07)}
+  .row .ib{width:48px;height:48px;border-radius:14px;display:grid;place-items:center;background:rgba(46,139,255,.12);color:#8FD6FF;flex:none}
+  .row .ib svg{width:24px;height:24px}
+  .row .tx{flex:1;min-width:0}
+  .row .tx b{display:block;font-size:20px;font-weight:800;letter-spacing:-.1px}
+  .row .tx span{display:block;margin-top:4px;font-size:14px;color:#8E9FB5;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .row .val{font-size:17px;font-weight:700;color:#C7D4E5;white-space:nowrap}
+  .row .chev{display:grid;place-items:center;color:#7F8EA3}.row .chev svg{width:18px;height:18px}
+  .row.focus{background:linear-gradient(135deg,rgba(27,40,60,.98),rgba(19,29,45,.98));box-shadow:0 0 0 2.5px var(--ring),0 0 0 6px rgba(46,139,255,.18),0 16px 34px rgba(0,0,0,.42),0 0 38px rgba(46,139,255,.26);z-index:2;transform:scale(1.012)}
+  .row.focus .val{color:#fff}.row.focus .chev{color:#9EDBFF}
+  .row.warn .ib{background:rgba(255,120,140,.12);color:#FF9CB1}
+  .note{margin-top:18px;display:flex;align-items:center;gap:12px;font-size:14px;color:#93A3B8;padding:14px 16px;border-radius:14px;background:rgba(255,255,255,.035);border:1px solid rgba(255,255,255,.06)}
+  .note svg{width:18px;height:18px;color:#7AD4FF;flex:none}
+</style>
+</head>
+<body>
+<div class="stage">
+  <div class="ambient">
+    <div class="art" style="background-image:url('https://s4.anilist.co/file/anilistcdn/media/anime/banner/176314-nj2hmqbGQ9HJ.jpg')"></div>
+    <div class="scrim"></div><div class="fade"></div><div class="grain"></div>
+  </div>
+
+  <aside class="rail">
+    <div class="brand">
+      <div class="mark"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8.5 5.6 4.8A1.6 1.6 0 0 1 8.5 4l1 1.3h5L15.5 4a1.6 1.6 0 0 1 2.9.8L20 8.5"/><rect x="3" y="8.5" width="18" height="11" rx="3"/><path d="M8.3 12v3M6.8 13.5h3"/><circle cx="15.5" cy="13" r=".9" fill="currentColor"/><circle cx="17.6" cy="14.6" r=".9" fill="currentColor"/></svg></div>
+      <div class="word">Anime<span>TV</span></div>
+    </div>
+    <div class="nav"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V20a1 1 0 0 0 1 1h4v-6h4v6h4a1 1 0 0 0 1-1V9.5"/></svg></span><span>Inicio</span></div>
+    <div class="nav"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7.5" height="7.5" rx="1.8"/><rect x="13.5" y="3" width="7.5" height="7.5" rx="1.8"/><rect x="3" y="13.5" width="7.5" height="7.5" rx="1.8"/><rect x="13.5" y="13.5" width="7.5" height="7.5" rx="1.8"/></svg></span><span>Catálogo</span></div>
+    <div class="nav"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M8 3v4M16 3v4M3 10h18"/></svg></span><span>Calendario</span></div>
+    <div class="nav"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20.5s-7.5-4.6-7.5-10.2A4.3 4.3 0 0 1 12 7.6a4.3 4.3 0 0 1 7.5 2.7c0 5.6-7.5 10.2-7.5 10.2Z"/></svg></span><span>Favoritos</span></div>
+    <div class="nav active"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3.2"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.9l.1.1a2 2 0 1 1-2.9 2.9l-.1-.1a1.7 1.7 0 0 0-1.9-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.6 1.7 1.7 0 0 0-1.9.3l-.1.1a2 2 0 1 1-2.9-2.9l.1-.1a1.7 1.7 0 0 0 .3-1.9 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.6-1.1 1.7 1.7 0 0 0-.3-1.9l-.1-.1a2 2 0 1 1 2.9-2.9l.1.1a1.7 1.7 0 0 0 1.9.3H9.3a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.9-.3l.1-.1a2 2 0 1 1 2.9 2.9l-.1.1a1.7 1.7 0 0 0-.3 1.9v.1a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1Z"/></svg></span><span>Ajustes</span></div>
+    <div class="spacer"></div>
+    <div class="version"><span>Beta</span><b>v0.32.0</b></div>
+  </aside>
+
+  <main class="main">
+    <div class="topbar">
+      <div>
+        <h1><span class="dot"></span>Ajustes</h1>
+        <div class="sub">Personaliza la reproducción · guardado automático</div>
+      </div>
+      <div class="side-chip">
+        <div class="logo ver">A</div>
+        <div class="txt"><small>ANIMETV</small><b>0.32.0 · Beta</b></div>
+      </div>
+    </div>
+
+    <div class="layout">
+      <nav class="tabs">
+        <div class="tab on">
+          <span class="ib"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 4.8v14.4l11-7.2z"/></svg></span>
+          <span>Reproducción</span>
+        </div>
+        <div class="tab">
+          <span class="ib"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="7" y="2.5" width="10" height="19" rx="3"/><circle cx="12" cy="12" r="2.6"/><circle cx="12" cy="6" r=".8" fill="currentColor"/></svg></span>
+          <span>Control remoto</span>
+        </div>
+        <div class="tab">
+          <span class="ib"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="7" rx="2"/><rect x="3" y="14" width="18" height="6.5" rx="2"/><circle cx="17" cy="7.5" r=".9" fill="currentColor"/><circle cx="17" cy="17.2" r=".9" fill="currentColor"/></svg></span>
+          <span>Fuentes</span>
+        </div>
+        <div class="tab">
+          <span class="ib"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3.2"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.9l.1.1a2 2 0 1 1-2.9 2.9l-.1-.1a1.7 1.7 0 0 0-1.9-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.6 1.7 1.7 0 0 0-1.9.3l-.1.1a2 2 0 1 1-2.9-2.9l.1-.1a1.7 1.7 0 0 0 .3-1.9 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.6-1.1 1.7 1.7 0 0 0-.3-1.9l-.1-.1a2 2 0 1 1 2.9-2.9l.1.1a1.7 1.7 0 0 0 1.9.3H9.3a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.9-.3l.1-.1a2 2 0 1 1 2.9 2.9l-.1.1a1.7 1.7 0 0 0-.3 1.9v.1a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1Z"/></svg></span>
+          <span>Avanzado</span>
+        </div>
+        <div class="tip">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 7.6v.2"/></svg>
+          <span>Los cambios se guardan automáticamente en este dispositivo.</span>
+        </div>
+      </nav>
+
+      <section class="panel">
+        <div class="head">
+          <div>
+            <h2>Reproducción</h2>
+            <p>Audio, velocidad y progreso guardado</p>
+          </div>
+          <span class="auto">Se guarda solo</span>
+        </div>
+
+        <div class="rows">
+          <div class="row">
+            <span class="ib"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 9.5h4l5-4v13l-5-4h-4z"/><path d="M16 9a4.2 4.2 0 0 1 0 6M18.8 6.2a8 8 0 0 1 0 11.6"/></svg></span>
+            <span class="tx"><b>Audio preferido</b><span>Idioma que se intenta primero al reproducir un episodio</span></span>
+            <span class="val">Subtitulado</span>
+            <span class="chev"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m9 5 7 7-7 7"/></svg></span>
+          </div>
+
+          <div class="row focus">
+            <span class="ib"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 17a8.5 8.5 0 1 1 16 0"/><path d="m12 14 4.2-4.6"/><circle cx="12" cy="14" r="1.5" fill="currentColor"/></svg></span>
+            <span class="tx"><b>Velocidad</b><span>Se aplica al iniciar cualquier episodio</span></span>
+            <span class="val">1.0×</span>
+            <span class="chev"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m9 5 7 7-7 7"/></svg></span>
+          </div>
+
+          <div class="row warn">
+            <span class="ib"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M9.5 7V4.5h5V7M6.5 7l1 12.5h9l1-12.5M10 11v5M14 11v5"/></svg></span>
+            <span class="tx"><b>Limpiar Seguir viendo</b><span>Quita los episodios en curso; tu progreso queda guardado</span></span>
+            <span class="val">Sin episodios</span>
+            <span class="chev"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m9 5 7 7-7 7"/></svg></span>
+          </div>
+        </div>
+
+        <div class="note">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9z"/><path d="M19 16l.8 2.2L22 19l-2.2.8L19 22l-.8-2.2L16 19l2.2-.8z"/></svg>
+          <span>En episodios con varios idiomas, primero podrás elegir el audio.</span>
+        </div>
+      </section>
+    </div>
+
+    <footer class="hint">
+      <span class="key"><kbd>OK</kbd> Cambiar valor</span><span class="sep"></span>
+      <span class="key"><kbd>←</kbd><kbd>→</kbd> Categorías / opciones</span><span class="sep"></span>
+      <span class="key"><kbd>↑</kbd><kbd>↓</kbd> Navegar</span><span class="sep"></span>
+      <span class="key"><kbd>Atrás</kbd> Volver</span>
+      <span class="right">AnimeTV · Ajustes</span>
+    </footer>
+  </main>
+</div>
+</body>
+</html>

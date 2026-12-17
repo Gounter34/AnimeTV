@@ -18,7 +18,22 @@ public final class Store {
     public void poster(String url,String image){if(!image.isBlank())p.edit().putString("poster:"+url,image).apply();}
     public void type(String url,String type) { if(!type.isBlank())p.edit().putString("type:"+url,type).apply(); }
     public String status(String url){return System.currentTimeMillis()-p.getLong("status-time:"+url,0)<86400000?p.getString("status:"+url,""):"";}
-    public void status(String url,String value){if(!value.isBlank())p.edit().putString("status:"+url,value).putLong("status-time:"+url,System.currentTimeMillis()).apply();}
+    public void status(String url,String value){if(value.isBlank())return;long now=System.currentTimeMillis(),time=p.getLong("status-time:"+url,0);if(value.equals(p.getString("status:"+url,""))&&now>=time&&now-time<21600000L)return;p.edit().putString("status:"+url,value).putLong("status-time:"+url,now).apply();}
+    /** Drops cached metadata for anime no longer present in favorites/history so the preferences file stays bounded. */
+    public int pruneMetadata(){
+        Set<String> keep=new HashSet<>(),favoritesUrls=new HashSet<>();JSONArray fav=favorites();for(int n=0;n<fav.length();n++){JSONObject f=fav.optJSONObject(n);if(f!=null){String url=f.optString("url");keep.add(url);favoritesUrls.add(url);}}
+        JSONArray hist=history();for(int n=0;n<hist.length();n++){JSONObject h=hist.optJSONObject(n);if(h!=null)keep.add(h.optString("url"));}
+        SharedPreferences.Editor edit=null;int removed=0;
+        for(String key:new ArrayList<>(p.getAll().keySet())){
+            String url=null;boolean favoriteOnly=false;
+            if(key.startsWith("poster:")||key.startsWith("type:")||key.startsWith("status:")||key.startsWith("status-time:")||key.startsWith("publication:")||key.startsWith("backdrop:")||key.startsWith("banner:")||key.startsWith("score:"))url=key.substring(key.indexOf(':')+1);
+            else if(key.startsWith("latest:")||key.startsWith("new-episode:")||key.startsWith("new-episode-label:")){url=key.substring(key.indexOf(':')+1);favoriteOnly=true;}
+            if(url==null||url.isBlank())continue;
+            if(favoriteOnly?favoritesUrls.contains(url):keep.contains(url))continue;
+            if(edit==null)edit=p.edit();edit.remove(key);removed++;
+        }
+        if(edit!=null)edit.apply();return removed;
+    }
     public String backdrop(String url){return p.getString("backdrop:"+url,"");}
     public void backdrop(String url,String image){if(!image.isBlank())p.edit().putString("backdrop:"+url,image).apply();}
     public String publication(String url){return p.getString("publication:"+url,"");}
@@ -31,6 +46,9 @@ public final class Store {
     public void automatic(boolean value) { p.edit().putBoolean("automatic", value).apply(); }
     public String serverDefault(String source){return p.getString("server-default:"+source,source.equals("latanime")||source.equals("animelatinohd")||source.equals("jkanime")?"ask":p.getBoolean("automatic",true)?"auto":"ask");}
     public void serverDefault(String source,String server){p.edit().putString("server-default:"+source,server).apply();}
+    @androidx.annotation.OptIn(markerClass=androidx.media3.common.util.UnstableApi.class)
+    public int resizeMode() { return VideoResize.normalize(p.getInt("video-resize",androidx.media3.ui.AspectRatioFrameLayout.RESIZE_MODE_FIT)); }
+    public void resizeMode(int mode) { p.edit().putInt("video-resize",VideoResize.normalize(mode)).apply(); }
     public boolean textureSurface() { return p.getBoolean("texture-surface",true); }
     public void textureSurface(boolean value) { p.edit().putBoolean("texture-surface",value).apply(); }
     public String diagnostics() { return p.getString("diagnostics",""); }
@@ -48,8 +66,41 @@ public final class Store {
         for(int n=0;n<exclusiveEnd;n++)edit.putBoolean("watched:"+episodes.get(n).url(),true);
         edit.apply();
     }
+    public void unmarkPreviousEpisodes(List<Models.Episode> episodes,int exclusiveEnd) {
+        if(exclusiveEnd<0||exclusiveEnd>episodes.size())throw new IllegalArgumentException("Episodio fuera de rango");
+        SharedPreferences.Editor edit=p.edit();
+        for(int n=0;n<exclusiveEnd;n++)edit.putBoolean("watched:"+episodes.get(n).url(),false);
+        edit.apply();
+    }
     public int progress(String url) { long d=duration(url);return d>0?(int)Math.min(1000,position(url)*1000/d):0; }
     public void progress(String url,long position,long duration) { if(duration<=0)return; p.edit().putLong("position:"+url,Math.max(0,position)).putLong("duration:"+url,duration).putBoolean("watched:"+url,watched(url)||position>=duration*0.95).apply(); }
+    public float score(String url) { return p.getFloat("score:"+url,-1f); }
+    public void score(String url,float value) { if(url!=null&&!url.isBlank()&&value>0)p.edit().putFloat("score:"+url,value).apply(); }
+    public String newEpisodeLabel(String anime) { return p.getString("new-episode-label:"+anime,""); }
+    public boolean hasNewEpisode(String anime) { return p.getBoolean("new-episode:"+anime,false); }
+    /** First observation stores the baseline; a different latest episode later raises the new-episode flag. */
+    public void observeLatestEpisode(String anime,String episodeUrl,String label,String status) {
+        if(anime==null||anime.isBlank()||episodeUrl==null||episodeUrl.isBlank())return;
+        if(status!=null&&!status.isBlank())status(anime,status);
+        String known=p.getString("latest:"+anime,"");
+        if(known.isBlank()){p.edit().putString("latest:"+anime,episodeUrl).putBoolean("new-episode:"+anime,false).putString("new-episode-label:"+anime,"").apply();return;}
+        if(!known.equals(episodeUrl))p.edit().putString("latest:"+anime,episodeUrl).putBoolean("new-episode:"+anime,true).putString("new-episode-label:"+anime,label==null?"":label).apply();
+    }
+    /** Opening the anime marks its latest episode as seen and clears the new-episode flag. */
+    public void markLatestSeen(String anime,String latestEpisodeUrl,String status) {
+        if(anime==null||anime.isBlank())return;
+        if(status!=null&&!status.isBlank())status(anime,status);
+        android.content.SharedPreferences.Editor e=p.edit().putBoolean("new-episode:"+anime,false).putString("new-episode-label:"+anime,"");
+        if(latestEpisodeUrl!=null&&!latestEpisodeUrl.isBlank())e.putString("latest:"+anime,latestEpisodeUrl);
+        e.apply();
+    }
+    public String newEpisodesSignature() {
+        StringBuilder out=new StringBuilder();JSONArray favorites=favorites();
+        for(int n=0;n<favorites.length();n++){JSONObject f=favorites.optJSONObject(n);if(f==null)continue;String url=f.optString("url");if(hasNewEpisode(url))out.append(url).append('=').append(newEpisodeLabel(url)).append(';');}
+        return out.toString();
+    }
+    public String banner(String url) { return p.getString("banner:"+url,""); }
+    public void banner(String url,String value) { if(url!=null&&!url.isBlank()&&value!=null&&!value.isBlank())p.edit().putString("banner:"+url,value).apply(); }
     public String lastEpisode(String anime) { return p.getString("last-episode:"+anime,""); }
     public void lastEpisode(String anime,String episode) { if(anime!=null&&!anime.isBlank())p.edit().putString("last-episode:"+anime,episode).apply(); }
     public boolean episodeList(){return p.getBoolean("episode-list",false);}
@@ -71,13 +122,15 @@ public final class Store {
     public void removeContinueWatching(String animeUrl) {
         JSONArray kept=new JSONArray(),old=history();
         for(int n=0;n<old.length();n++){JSONObject item=old.optJSONObject(n);if(item!=null&&!item.optString("url").equals(animeUrl))kept.put(item);}
-        p.edit().putString("history",kept.toString()).apply();
+        p.edit().putString("history",kept.toString()).apply();pruneMetadata();
     }
-    public void clearContinueWatching(){p.edit().putString("history","[]").apply();}
+    public void clearContinueWatching(){p.edit().putString("history","[]").apply();pruneMetadata();}
     public void rememberAnime(Anime anime) {
         type(anime.url(),anime.type());
-        JSONArray next=new JSONArray(),old=history();
-        try { next.put(new JSONObject().put("title",anime.title()).put("url",anime.url()).put("image",anime.image())); } catch(JSONException ignored) {}
+        JSONArray old=history();String image=anime.image()==null?"":anime.image();
+        if(image.isBlank())for(int n=0;n<old.length();n++){JSONObject item=old.optJSONObject(n);if(item!=null&&item.optString("url").equals(anime.url())){image=item.optString("image");break;}}
+        JSONArray next=new JSONArray();
+        try { next.put(new JSONObject().put("title",anime.title()).put("url",anime.url()).put("image",image)); } catch(JSONException ignored) {}
         for(int n=0;n<old.length() && next.length()<40;n++) if(!old.optJSONObject(n).optString("url").equals(anime.url())) next.put(old.optJSONObject(n));
         p.edit().putString("history",next.toString()).apply();
     }
@@ -88,6 +141,7 @@ public final class Store {
         for(int i=0;i<old.length();i++) if(!old.optJSONObject(i).optString("url").equals(anime.url())) next.put(old.optJSONObject(i));
         if(enabled) try { next.put(new JSONObject().put("title",anime.title()).put("url",anime.url()).put("image",anime.image()).put("category",category)); } catch(JSONException ignored) {}
         p.edit().putString("favorites",next.toString()).apply();
+        pruneMetadata();
     }
     public void renameCategory(String oldName, String newName) {
         newName=newName.trim(); if(oldName.equals("Por defecto") || newName.isEmpty() || categories().contains(newName)) return;

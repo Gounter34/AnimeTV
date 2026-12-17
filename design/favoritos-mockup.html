@@ -1,0 +1,146 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>AnimeTV · Mockup Favoritos 1920×1080</title>
+<link rel="stylesheet" href="mockup.css">
+<style>
+  .cats{display:flex;align-items:center;gap:10px;margin-top:20px}
+  .cats .spacer{flex:1}
+  .grid{display:grid;grid-template-columns:repeat(6,1fr);gap:22px 20px;margin-top:10px;padding:16px 12px 14px;margin-left:-12px;margin-right:-12px}
+  .grid .poster{width:100%;height:336px}
+  .heart{position:absolute;left:12px;top:12px;width:32px;height:32px;border-radius:50%;display:grid;place-items:center;background:rgba(84,22,40,.82);border:1px solid rgba(255,140,165,.45)}
+  .heart svg{width:16px;height:16px;color:#FF9CB1}
+  .poster .info .e b{color:#FFB3C4;font-weight:700}
+</style>
+</head>
+<body>
+<div class="stage">
+  <div class="ambient">
+    <div class="art" style="background-image:url('https://s4.anilist.co/file/anilistcdn/media/anime/banner/172192-jibcmb7wdbzk.jpg')"></div>
+    <div class="scrim"></div><div class="fade"></div><div class="grain"></div>
+  </div>
+
+  <aside class="rail">
+    <div class="brand">
+      <div class="mark"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8.5 5.6 4.8A1.6 1.6 0 0 1 8.5 4l1 1.3h5L15.5 4a1.6 1.6 0 0 1 2.9.8L20 8.5"/><rect x="3" y="8.5" width="18" height="11" rx="3"/><path d="M8.3 12v3M6.8 13.5h3"/><circle cx="15.5" cy="13" r=".9" fill="currentColor"/><circle cx="17.6" cy="14.6" r=".9" fill="currentColor"/></svg></div>
+      <div class="word">Anime<span>TV</span></div>
+    </div>
+    <div class="nav"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V20a1 1 0 0 0 1 1h4v-6h4v6h4a1 1 0 0 0 1-1V9.5"/></svg></span><span>Inicio</span></div>
+    <div class="nav"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7.5" height="7.5" rx="1.8"/><rect x="13.5" y="3" width="7.5" height="7.5" rx="1.8"/><rect x="3" y="13.5" width="7.5" height="7.5" rx="1.8"/><rect x="13.5" y="13.5" width="7.5" height="7.5" rx="1.8"/></svg></span><span>Catálogo</span></div>
+    <div class="nav"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M8 3v4M16 3v4M3 10h18"/></svg></span><span>Calendario</span></div>
+    <div class="nav active"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20.5s-7.5-4.6-7.5-10.2A4.3 4.3 0 0 1 12 7.6a4.3 4.3 0 0 1 7.5 2.7c0 5.6-7.5 10.2-7.5 10.2Z"/></svg></span><span>Favoritos</span></div>
+    <div class="nav"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3.2"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.9l.1.1a2 2 0 1 1-2.9 2.9l-.1-.1a1.7 1.7 0 0 0-1.9-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.6 1.7 1.7 0 0 0-1.9.3l-.1.1a2 2 0 1 1-2.9-2.9l.1-.1a1.7 1.7 0 0 0 .3-1.9 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.6-1.1 1.7 1.7 0 0 0-.3-1.9l-.1-.1a2 2 0 1 1 2.9-2.9l.1.1a1.7 1.7 0 0 0 1.9.3H9.3a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.9-.3l.1-.1a2 2 0 1 1 2.9 2.9l-.1.1a1.7 1.7 0 0 0-.3 1.9v.1a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1Z"/></svg></span><span>Ajustes</span></div>
+    <div class="spacer"></div>
+    <div class="version"><span>Beta</span><b>v0.32.0</b></div>
+  </aside>
+
+  <main class="main">
+    <div class="topbar">
+      <div>
+        <h1><span class="dot"></span>Favoritos</h1>
+        <div class="sub">Tu colección · 12 animes guardados</div>
+      </div>
+      <div class="side-chip">
+        <div class="logo">AV1</div>
+        <div class="txt"><small>FUENTE ACTIVA</small><b>AnimeAV1</b></div>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>
+      </div>
+    </div>
+
+    <div class="cats">
+      <span class="pill">Todos <span class="n">12</span></span>
+      <span class="pill on focus">Por defecto <span class="n">5</span></span>
+      <span class="pill">Acción <span class="n">4</span></span>
+      <span class="pill">Pendientes <span class="n">3</span></span>
+      <span class="spacer"></span>
+      <span class="pill ghost"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>Nueva categoría</span>
+      <span class="pill ghost"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3.2"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.9l.1.1a2 2 0 1 1-2.9 2.9l-.1-.1a1.7 1.7 0 0 0-1.9-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.6 1.7 1.7 0 0 0-1.9.3l-.1.1a2 2 0 1 1-2.9-2.9l.1-.1a1.7 1.7 0 0 0 .3-1.9 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.6-1.1 1.7 1.7 0 0 0-.3-1.9l-.1-.1a2 2 0 1 1 2.9-2.9l.1.1a1.7 1.7 0 0 0 1.9.3H9.3a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.9-.3l.1-.1a2 2 0 1 1 2.9 2.9l-.1.1a1.7 1.7 0 0 0-.3 1.9v.1a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1Z"/></svg>Gestionar</span>
+    </div>
+
+    <section class="grid">
+      <article class="poster focus">
+        <img src="https://s4.anilist.co/file/anilistcdn/media/anime/cover/large/bx159042-GGFwlDskc5vR.png" alt="">
+        <div class="shade"></div><span class="heart"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 20.5s-7.5-4.6-7.5-10.2A4.3 4.3 0 0 1 12 7.6a4.3 4.3 0 0 1 7.5 2.7c0 5.6-7.5 10.2-7.5 10.2Z"/></svg></span>
+        <div class="badges"><span class="badge on">En emisión</span><span class="badge">Serie</span></div>
+        <div class="info"><div class="t">Tensei Shitara Ken Deshita 2nd Season</div><div class="e"><b>Por defecto</b></div></div>
+      </article>
+      <article class="poster">
+        <img src="https://s4.anilist.co/file/anilistcdn/media/anime/cover/large/bx212888-NhyvqPt5aIuJ.jpg" alt="">
+        <div class="shade"></div><span class="heart"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 20.5s-7.5-4.6-7.5-10.2A4.3 4.3 0 0 1 12 7.6a4.3 4.3 0 0 1 7.5 2.7c0 5.6-7.5 10.2-7.5 10.2Z"/></svg></span>
+        <div class="badges"><span class="badge on">En emisión</span><span class="badge">Serie</span></div>
+        <div class="info"><div class="t">Tempal: Item no Chikara</div><div class="e"><b>Por defecto</b></div></div>
+      </article>
+      <article class="poster">
+        <img src="https://s4.anilist.co/file/anilistcdn/media/anime/cover/large/bx195516-MJpUZlOberqH.jpg" alt="">
+        <div class="shade"></div><span class="heart"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 20.5s-7.5-4.6-7.5-10.2A4.3 4.3 0 0 1 12 7.6a4.3 4.3 0 0 1 7.5 2.7c0 5.6-7.5 10.2-7.5 10.2Z"/></svg></span>
+        <div class="badges"><span class="badge on">En emisión</span><span class="badge">Serie</span></div>
+        <div class="info"><div class="t">Kusuriya no Hitorigoto 3rd Season</div><div class="e"><b>Por defecto</b></div></div>
+      </article>
+      <article class="poster">
+        <img src="https://s4.anilist.co/file/anilistcdn/media/anime/cover/large/bx172192-W7P5xEUaxF3y.jpg" alt="">
+        <div class="shade"></div><span class="heart"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 20.5s-7.5-4.6-7.5-10.2A4.3 4.3 0 0 1 12 7.6a4.3 4.3 0 0 1 7.5 2.7c0 5.6-7.5 10.2-7.5 10.2Z"/></svg></span>
+        <div class="badges"><span class="badge on">En emisión</span><span class="badge">Serie</span></div>
+        <div class="info"><div class="t">Kikansha no Mahou wa Tokubetsu desu 2nd Season</div><div class="e"><b>Por defecto</b></div></div>
+      </article>
+      <article class="poster">
+        <img src="https://s4.anilist.co/file/anilistcdn/media/anime/cover/large/bx213457-gN5p1GZjK3zi.jpg" alt="">
+        <div class="shade"></div><span class="heart"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 20.5s-7.5-4.6-7.5-10.2A4.3 4.3 0 0 1 12 7.6a4.3 4.3 0 0 1 7.5 2.7c0 5.6-7.5 10.2-7.5 10.2Z"/></svg></span>
+        <div class="badges"><span class="badge end">Finalizado</span><span class="badge">Serie</span></div>
+        <div class="info"><div class="t">Fool Night</div><div class="e"><b>Por defecto</b></div></div>
+      </article>
+      <article class="poster">
+        <img src="https://s4.anilist.co/file/anilistcdn/media/anime/cover/large/bx211778-0MXK5HqVFBYH.jpg" alt="">
+        <div class="shade"></div><span class="heart"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 20.5s-7.5-4.6-7.5-10.2A4.3 4.3 0 0 1 12 7.6a4.3 4.3 0 0 1 7.5 2.7c0 5.6-7.5 10.2-7.5 10.2Z"/></svg></span>
+        <div class="badges"><span class="badge on">En emisión</span><span class="badge">Serie</span></div>
+        <div class="info"><div class="t">Sekai Saikyou no Majo, Hajimemashita</div><div class="e"><b>Acción</b></div></div>
+      </article>
+      <article class="poster">
+        <img src="https://s4.anilist.co/file/anilistcdn/media/anime/cover/large/bx195604-tSZcfKbVqSEG.jpg" alt="">
+        <div class="shade"></div><span class="heart"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 20.5s-7.5-4.6-7.5-10.2A4.3 4.3 0 0 1 12 7.6a4.3 4.3 0 0 1 7.5 2.7c0 5.6-7.5 10.2-7.5 10.2Z"/></svg></span>
+        <div class="badges"><span class="badge soon">Estreno</span><span class="badge">Serie</span></div>
+        <div class="info"><div class="t">Black Clover 2nd Season</div><div class="e"><b>Acción</b></div></div>
+      </article>
+      <article class="poster">
+        <img src="https://s4.anilist.co/file/anilistcdn/media/anime/cover/large/bx176314-lpvca6vjmkeO.jpg" alt="">
+        <div class="shade"></div><span class="heart"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 20.5s-7.5-4.6-7.5-10.2A4.3 4.3 0 0 1 12 7.6a4.3 4.3 0 0 1 7.5 2.7c0 5.6-7.5 10.2-7.5 10.2Z"/></svg></span>
+        <div class="badges"><span class="badge on">En emisión</span><span class="badge">Serie</span></div>
+        <div class="info"><div class="t">Sasaki to Pii-chan Season 2</div><div class="e"><b>Acción</b></div></div>
+      </article>
+      <article class="poster">
+        <img src="https://s4.anilist.co/file/anilistcdn/media/anime/cover/large/bx269-d2GmRkJbMopq.png" alt="">
+        <div class="shade"></div><span class="heart"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 20.5s-7.5-4.6-7.5-10.2A4.3 4.3 0 0 1 12 7.6a4.3 4.3 0 0 1 7.5 2.7c0 5.6-7.5 10.2-7.5 10.2Z"/></svg></span>
+        <div class="badges"><span class="badge end">Finalizado</span><span class="badge">Serie</span></div>
+        <div class="info"><div class="t">Bleach</div><div class="e"><b>Pendientes</b></div></div>
+      </article>
+      <article class="poster">
+        <img src="https://s4.anilist.co/file/anilistcdn/media/anime/cover/large/bx21-ELSYx3yMPcKM.jpg" alt="">
+        <div class="shade"></div><span class="heart"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 20.5s-7.5-4.6-7.5-10.2A4.3 4.3 0 0 1 12 7.6a4.3 4.3 0 0 1 7.5 2.7c0 5.6-7.5 10.2-7.5 10.2Z"/></svg></span>
+        <div class="badges"><span class="badge on">En emisión</span><span class="badge">Serie</span></div>
+        <div class="info"><div class="t">One Piece</div><div class="e"><b>Pendientes</b></div></div>
+      </article>
+      <article class="poster">
+        <img src="https://s4.anilist.co/file/anilistcdn/media/anime/cover/large/bx97940-fyh8o7gNbha0.png" alt="">
+        <div class="shade"></div><span class="heart"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 20.5s-7.5-4.6-7.5-10.2A4.3 4.3 0 0 1 12 7.6a4.3 4.3 0 0 1 7.5 2.7c0 5.6-7.5 10.2-7.5 10.2Z"/></svg></span>
+        <div class="badges"><span class="badge end">Finalizado</span><span class="badge">Serie</span></div>
+        <div class="info"><div class="t">Black Clover</div><div class="e"><b>Pendientes</b></div></div>
+      </article>
+      <article class="poster">
+        <img src="https://s4.anilist.co/file/anilistcdn/media/anime/cover/large/bx206949-4HYI3YuP0eLI.png" alt="">
+        <div class="shade"></div><span class="heart"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 20.5s-7.5-4.6-7.5-10.2A4.3 4.3 0 0 1 12 7.6a4.3 4.3 0 0 1 7.5 2.7c0 5.6-7.5 10.2-7.5 10.2Z"/></svg></span>
+        <div class="badges"><span class="badge on">En emisión</span><span class="badge">Serie</span></div>
+        <div class="info"><div class="t">Kyouran Reijou Nia Liston</div><div class="e"><b>Acción</b></div></div>
+      </article>
+    </section>
+
+    <footer class="hint">
+      <span class="key"><kbd>OK</kbd> Abrir</span><span class="sep"></span>
+      <span class="key"><kbd>Mantener OK</kbd> Gestionar favorito</span><span class="sep"></span>
+      <span class="key"><kbd>←</kbd><kbd>→</kbd> Categorías / tarjetas</span><span class="sep"></span>
+      <span class="key"><kbd>Atrás</kbd> Volver</span>
+      <span class="right">AnimeTV · Favoritos</span>
+    </footer>
+  </main>
+</div>
+</body>
+</html>

@@ -37,7 +37,7 @@ final class TvRowsView extends FrameLayout {
             super(context);setClipChildren(false);setClipToPadding(false);
             grid=new HorizontalGridView(context);configure(grid);grid.setNumRows(1);
             grid.setWindowAlignmentOffsetPercent(0);grid.setItemAlignmentOffsetPercent(0);
-            grid.setPadding(TvUi.dp(context,8),TvUi.dp(context,8),TvUi.dp(context,8),TvUi.dp(context,12));
+            grid.setPadding(0,TvUi.dp(context,8),TvUi.dp(context,8),TvUi.dp(context,12));
             grid.setHorizontalSpacing(TvUi.dp(context,16));addView(grid,new FrameLayout.LayoutParams(-1,-2));
             model=new RowModel(context,grid,true);
         }

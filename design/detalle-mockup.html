@@ -1,0 +1,285 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>AnimeTV · Mockup Detalle 1920×1080</title>
+<style>
+  :root{
+    --bg:#080B11; --panel:#141A24; --text:#F3F5FA; --muted:#93A1B5;
+    --accent:#2E8BFF; --accent2:#66CCFF; --ring:#58B6FF;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{width:1920px;height:1080px;overflow:hidden;background:var(--bg);color:var(--text);
+    font-family:"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;-webkit-font-smoothing:antialiased}
+  .stage{position:relative;width:1920px;height:1080px;overflow:hidden}
+
+  /* Fondo: backdrop del anime + scrims (en la TV será un bitmap reducido, sin blur en vivo) */
+  .ambient{position:absolute;inset:0;z-index:0;overflow:hidden;background:
+    radial-gradient(1000px 600px at 82% 6%,rgba(46,139,255,.18),transparent 62%),#080B11}
+  .ambient .art{position:absolute;left:0;top:-140px;width:1920px;height:900px;
+    background:url("https://s4.anilist.co/file/anilistcdn/media/anime/banner/159042-X0mqyaUFBkms.jpg") center 35%/cover no-repeat;
+    filter:blur(26px) saturate(1.25) brightness(.72);transform:scale(1.12);opacity:.70}
+  .ambient .scrim{position:absolute;inset:0;background:
+    linear-gradient(90deg,rgba(8,11,17,.96) 0%,rgba(8,11,17,.88) 30%,rgba(8,11,17,.52) 58%,rgba(8,11,17,.40) 100%)}
+  .ambient .fade{position:absolute;inset:0;background:
+    linear-gradient(180deg,rgba(8,11,17,.35) 0%,rgba(8,11,17,.10) 26%,rgba(8,11,17,.72) 56%,#080B11 78%)}
+  .ambient .grain{position:absolute;inset:0;opacity:.05;background-image:radial-gradient(rgba(255,255,255,.9) .6px,transparent .6px);background-size:3px 3px}
+
+  .page{position:absolute;inset:0;z-index:4;padding:38px 56px 24px;display:flex;flex-direction:column}
+
+  .back{display:inline-flex;align-items:center;gap:9px;font-size:15px;font-weight:600;color:#9FB0C6;margin-bottom:18px}
+  .back kbd{display:inline-grid;place-items:center;height:26px;padding:0 9px;border-radius:8px;font-family:inherit;font-size:12px;font-weight:800;color:#DCE7F5;
+    background:rgba(24,32,46,.9);border:1px solid rgba(255,255,255,.13)}
+
+  /* ---------- Hero ---------- */
+  .hero{display:flex;gap:42px;align-items:flex-start}
+  .poster{position:relative;flex:none;width:246px;height:369px;border-radius:22px;overflow:hidden;background:#121925;
+    box-shadow:0 0 0 1px rgba(255,255,255,.13),0 26px 54px rgba(0,0,0,.62),0 0 60px rgba(46,139,255,.20)}
+  .poster img{width:100%;height:100%;object-fit:cover;display:block}
+  .poster .sheen{position:absolute;inset:0;background:linear-gradient(160deg,rgba(255,255,255,.14),transparent 38%)}
+
+  .info{flex:1;min-width:0;padding-top:4px}
+  .chips{display:flex;align-items:center;gap:10px;margin-bottom:14px}
+  .chip{display:inline-flex;align-items:center;gap:8px;height:32px;padding:0 14px 0 10px;border-radius:16px;font-size:13px;font-weight:700;letter-spacing:.2px;
+    background:rgba(16,23,34,.78);border:1px solid rgba(255,255,255,.10);color:#DCE7F5}
+  .chip .logo{width:20px;height:20px;border-radius:50%;background:linear-gradient(140deg,#FF7B5C,#D22C3A);display:grid;place-items:center;font-size:8px;font-weight:900;color:#fff}
+  .chip.plain{padding:0 13px;color:#B9C7DA}
+  .chip.on{background:rgba(20,116,86,.82);border-color:rgba(88,225,176,.38);color:#E2FFF5}
+  .chip.on i{width:8px;height:8px;border-radius:50%;background:#57E3B4;box-shadow:0 0 8px rgba(87,227,180,.9)}
+  .chip.sub{background:rgba(46,139,255,.16);border-color:rgba(102,204,255,.35);color:#9EDBFF;font-weight:800;letter-spacing:1.2px}
+
+  h1{font-size:46px;font-weight:800;letter-spacing:-.7px;line-height:1.1;text-shadow:0 4px 22px rgba(0,0,0,.5);margin-bottom:12px}
+  .meta{display:flex;align-items:center;gap:12px;font-size:17px;font-weight:600;color:#B4C2D5;margin-bottom:16px}
+  .meta span.sep{width:5px;height:5px;border-radius:50%;background:#5A6B82}
+  .meta .pub{color:#8C9CB2;font-weight:500}
+
+  .genres{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:18px}
+  .genre{height:29px;display:inline-flex;align-items:center;padding:0 13px;border-radius:15px;font-size:13px;font-weight:600;color:#C7D4E5;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.09)}
+
+  .synopsis{font-size:18.5px;line-height:1.55;color:#C9D5E5;max-width:1080px;margin-bottom:24px;text-shadow:0 1px 4px rgba(0,0,0,.4)}
+  .synopsis b{color:#EAF2FC;font-weight:600}
+
+  .actions{display:flex;align-items:center;gap:14px}
+  .btn{display:inline-flex;align-items:center;gap:10px;height:56px;padding:0 24px;border-radius:28px;font-size:18px;font-weight:700;letter-spacing:.1px;position:relative}
+  .btn svg{width:21px;height:21px}
+  .btn.primary{background:linear-gradient(135deg,#3D9BFF,#1E6BF0 60%,#2A7CFF);color:#fff;padding:0 30px;
+    box-shadow:0 0 0 3px var(--ring),0 0 0 7px rgba(46,139,255,.22),0 16px 36px rgba(20,90,220,.48),0 0 46px rgba(46,139,255,.42);transform:scale(1.035)}
+  .btn.primary small{font-weight:600;opacity:.86;font-size:16px}
+  .btn.ghost{background:rgba(18,25,37,.78);border:1px solid rgba(255,255,255,.11);color:#DDE7F4}
+  .btn.ghost.saved{color:#FF9CB1;border-color:rgba(255,140,165,.35);background:rgba(84,22,40,.55)}
+  .btn .sub{font-size:13px;font-weight:600;color:#9FB2C9;margin-left:2px}
+
+  /* ---------- Capítulos ---------- */
+  .episodes{margin-top:26px;display:flex;flex-direction:column;flex:1;min-height:0}
+  .ep-head{display:flex;align-items:center;gap:14px;margin-bottom:14px}
+  .ep-head .dot{width:8px;height:8px;border-radius:50%;background:linear-gradient(135deg,#7AD4FF,#2E8BFF);box-shadow:0 0 10px rgba(102,204,255,.9)}
+  .ep-head h2{font-size:26px;font-weight:800;letter-spacing:-.2px}
+  .ep-head .count{font-size:13px;font-weight:700;padding:5px 11px;border-radius:12px;background:rgba(46,139,255,.16);border:1px solid rgba(102,204,255,.30);color:#9EDBFF}
+  .ep-head .line{flex:1;height:1px;background:linear-gradient(90deg,rgba(255,255,255,.14),rgba(255,255,255,0))}
+  .toggle{display:inline-flex;align-items:center;gap:8px;height:40px;padding:0 15px;border-radius:20px;font-size:14px;font-weight:700;color:#C8D5E6;
+    background:rgba(18,25,37,.80);border:1px solid rgba(255,255,255,.10)}
+  .toggle svg{width:16px;height:16px;color:#8FD6FF}
+  .seg{display:inline-flex;padding:4px;border-radius:22px;background:rgba(18,25,37,.80);border:1px solid rgba(255,255,255,.10);gap:2px}
+  .seg span{height:32px;display:inline-flex;align-items:center;gap:7px;padding:0 14px;border-radius:16px;font-size:13.5px;font-weight:700;color:#93A3B8}
+  .seg span svg{width:15px;height:15px}
+  .seg span.on{background:linear-gradient(135deg,rgba(46,139,255,.42),rgba(46,139,255,.18));color:#fff;box-shadow:inset 0 0 0 1px rgba(102,204,255,.45)}
+
+  .ep-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px 16px}
+  .ep{position:relative;display:flex;align-items:center;gap:15px;height:62px;padding:7px 18px 7px 8px;border-radius:15px;overflow:hidden;
+    background:rgba(17,24,36,.78);border:1px solid rgba(255,255,255,.07);box-shadow:0 8px 20px rgba(0,0,0,.22)}
+  .ep .thumb{position:relative;flex:none;width:86px;height:46px;border-radius:9px;overflow:hidden;background:#0D121B}
+  .ep .thumb img{width:100%;height:100%;object-fit:cover;object-position:center 32%;display:block;filter:saturate(1.05) brightness(.9)}
+  .ep .thumb .n{position:absolute;left:5px;bottom:5px;min-width:22px;height:20px;padding:0 5px;border-radius:6px;background:rgba(8,11,17,.82);display:grid;place-items:center;font-size:11px;font-weight:900;color:#DCE8F7}
+  .ep .txt{flex:1;min-width:0}
+  .ep .txt .t{font-size:18px;font-weight:800;letter-spacing:-.1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .ep .txt .s{margin-top:3px;font-size:13px;font-weight:500;color:#8E9FB5;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .ep .txt .s b{color:#8FD6FF;font-weight:700}
+  .ep .state{flex:none;display:flex;align-items:center;gap:10px;font-size:13.5px;font-weight:700;color:#9DB0C7}
+  .ep .check{width:24px;height:24px;border-radius:50%;display:grid;place-items:center;background:rgba(20,116,86,.85);border:1px solid rgba(88,225,176,.45)}
+  .ep .check svg{width:13px;height:13px;color:#DFFFF3}
+  .ep .pbar{position:absolute;left:0;right:0;bottom:0;height:4px;background:rgba(255,255,255,.06)}
+  .ep .pbar i{display:block;height:100%;background:linear-gradient(90deg,#2E8BFF,#7AD4FF);box-shadow:0 0 10px rgba(102,204,255,.7)}
+  .ep.watched .thumb img{filter:saturate(.55) brightness(.72)}
+  .ep.watched .txt .t{color:#C3D0E0}
+  .ep.active{background:linear-gradient(135deg,rgba(27,40,60,.96),rgba(19,29,45,.96));
+    box-shadow:0 0 0 2.5px var(--ring),0 0 0 6px rgba(46,139,255,.18),0 16px 34px rgba(0,0,0,.45),0 0 40px rgba(46,139,255,.30);z-index:2;transform:scale(1.018)}
+  .ep.active .thumb img{filter:saturate(1.12) brightness(1.04)}
+  .ep.active .state{color:#DCE9F8}
+  .ep .play{width:34px;height:34px;border-radius:50%;display:grid;place-items:center;background:linear-gradient(135deg,#49A6FF,#1E6BF0);box-shadow:0 8px 18px rgba(20,90,220,.5)}
+  .ep .play svg{width:14px;height:14px;color:#fff;margin-left:2px}
+
+  /* Pie */
+  .hint{margin-top:auto;display:flex;align-items:center;gap:22px;font-size:14px;color:#8191A6;padding-top:16px}
+  .hint .key{display:inline-flex;align-items:center;gap:7px}
+  .hint kbd{display:inline-grid;place-items:center;min-width:30px;height:26px;padding:0 8px;border-radius:8px;font-family:inherit;font-size:12px;font-weight:800;color:#DCE7F5;
+    background:rgba(24,32,46,.9);border:1px solid rgba(255,255,255,.13);box-shadow:0 2px 0 rgba(0,0,0,.35)}
+  .hint .sep{width:1px;height:16px;background:rgba(255,255,255,.10)}
+  .hint .right{margin-left:auto;color:#66758A}
+</style>
+</head>
+<body>
+<div class="stage">
+  <div class="ambient">
+    <div class="art"></div>
+    <div class="scrim"></div>
+    <div class="fade"></div>
+    <div class="grain"></div>
+  </div>
+
+  <div class="page">
+    <div class="back"><kbd>Atrás</kbd> Volver a Inicio</div>
+
+    <!-- Hero -->
+    <section class="hero">
+      <div class="poster">
+        <img src="https://s4.anilist.co/file/anilistcdn/media/anime/cover/large/bx159042-GGFwlDskc5vR.png" alt="">
+        <div class="sheen"></div>
+      </div>
+
+      <div class="info">
+        <div class="chips">
+          <span class="chip"><span class="logo">AV1</span>AnimeAV1</span>
+          <span class="chip sub">SUB</span>
+          <span class="chip on"><i></i>En emisión</span>
+        </div>
+
+        <h1>Tensei Shitara Ken Deshita 2nd Season</h1>
+
+        <div class="meta">
+          <span>Serie</span><span class="sep"></span>
+          <span>2026</span><span class="sep"></span>
+          <span>12 episodios</span><span class="sep"></span>
+          <span class="pub">Última publicación · hace 9 horas</span>
+        </div>
+
+        <div class="genres">
+          <span class="genre">Acción</span><span class="genre">Aventura</span><span class="genre">Fantasía</span><span class="genre">Isekai</span>
+        </div>
+
+        <p class="synopsis">
+          Tras despertar como una espada mágica en un mundo de fantasía, <b>Teacher</b> acompaña a <b>Fran</b>, una joven de la tribu de los colmillos negros, en su viaje por convertirse en una aventurera legendaria. Juntos enfrentan mazmorras, demonios y nuevos aliados mientras descubren el verdadero origen de la espada.
+        </p>
+
+        <div class="actions">
+          <div class="btn primary">
+            <svg viewBox="0 0 24 24" fill="currentColor"><path d="M7 4.5v15l13-7.5z"/></svg>
+            Reanudar · Episodio 12
+          </div>
+          <div class="btn ghost saved">
+            <svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 20.5s-7.5-4.6-7.5-10.2A4.3 4.3 0 0 1 12 7.6a4.3 4.3 0 0 1 7.5 2.7c0 5.6-7.5 10.2-7.5 10.2Z"/></svg>
+            En favoritos
+          </div>
+          <div class="btn ghost">Ver más <span class="sub">sinopsis completa</span></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Capítulos -->
+    <section class="episodes">
+      <div class="ep-head">
+        <span class="dot"></span>
+        <h2>Capítulos</h2>
+        <span class="count">12 episodios</span>
+        <span class="line"></span>
+        <span class="toggle">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M19 12l-7 7-7-7"/></svg>
+          Descendente
+        </span>
+        <span class="seg">
+          <span class="on"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M4 6h16M4 12h16M4 18h16"/></svg>Lista</span>
+          <span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><rect x="3" y="4" width="8" height="7" rx="1.6"/><rect x="13" y="4" width="8" height="7" rx="1.6"/><rect x="3" y="13" width="8" height="7" rx="1.6"/><rect x="13" y="13" width="8" height="7" rx="1.6"/></svg>Miniaturas</span>
+        </span>
+      </div>
+
+      <div class="ep-grid">
+        <!-- Fila 1: 12 (foco) y 11 -->
+        <article class="ep active">
+          <div class="thumb"><img src="https://s4.anilist.co/file/anilistcdn/media/anime/banner/159042-X0mqyaUFBkms.jpg" alt=""><span class="n">12</span></div>
+          <div class="txt"><div class="t">Episodio 12</div><div class="s"><b>62% visto</b> · hace 9 horas</div></div>
+          <div class="state"><span>62%</span><span class="play"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M7 4.5v15l13-7.5z"/></svg></span></div>
+          <div class="pbar"><i style="width:62%"></i></div>
+        </article>
+        <article class="ep">
+          <div class="thumb"><img src="https://s4.anilist.co/file/anilistcdn/media/anime/banner/195516-B5M0cPaQbQXI.jpg" alt=""><span class="n">11</span></div>
+          <div class="txt"><div class="t">Episodio 11</div><div class="s">hace 7 días</div></div>
+          <div class="state">Sin empezar</div>
+        </article>
+
+        <!-- Fila 2: 10 y 9 -->
+        <article class="ep">
+          <div class="thumb"><img src="https://s4.anilist.co/file/anilistcdn/media/anime/banner/172192-jibcmb7wdbzk.jpg" alt=""><span class="n">10</span></div>
+          <div class="txt"><div class="t">Episodio 10</div><div class="s">hace 14 días</div></div>
+          <div class="state">Sin empezar</div>
+        </article>
+        <article class="ep">
+          <div class="thumb"><img src="https://s4.anilist.co/file/anilistcdn/media/anime/banner/195604-lQpCzTziSA17.jpg" alt=""><span class="n">9</span></div>
+          <div class="txt"><div class="t">Episodio 9</div><div class="s">hace 21 días</div></div>
+          <div class="state">Sin empezar</div>
+        </article>
+
+        <!-- Fila 3: 8 y 7 -->
+        <article class="ep">
+          <div class="thumb"><img src="https://s4.anilist.co/file/anilistcdn/media/anime/banner/212888-ZsnNegBCKXQq.jpg" alt=""><span class="n">8</span></div>
+          <div class="txt"><div class="t">Episodio 8</div><div class="s">hace 28 días</div></div>
+          <div class="state">Sin empezar</div>
+        </article>
+        <article class="ep">
+          <div class="thumb"><img src="https://s4.anilist.co/file/anilistcdn/media/anime/banner/211778-ZbXEhqfFkj62.jpg" alt=""><span class="n">7</span></div>
+          <div class="txt"><div class="t">Episodio 7</div><div class="s">hace 35 días</div></div>
+          <div class="state">Sin empezar</div>
+        </article>
+
+        <!-- Fila 4: 6 y 5 -->
+        <article class="ep">
+          <div class="thumb"><img src="https://s4.anilist.co/file/anilistcdn/media/anime/banner/207329-9IqRSKIsM3TC.jpg" alt=""><span class="n">6</span></div>
+          <div class="txt"><div class="t">Episodio 6</div><div class="s">hace 42 días</div></div>
+          <div class="state">Sin empezar</div>
+        </article>
+        <article class="ep">
+          <div class="thumb"><img src="https://s4.anilist.co/file/anilistcdn/media/anime/banner/176314-nj2hmqbGQ9HJ.jpg" alt=""><span class="n">5</span></div>
+          <div class="txt"><div class="t">Episodio 5</div><div class="s">hace 49 días</div></div>
+          <div class="state">Sin empezar</div>
+        </article>
+
+        <!-- Fila 5: 4 y 3 -->
+        <article class="ep">
+          <div class="thumb"><img src="https://s4.anilist.co/file/anilistcdn/media/anime/banner/21-wf37VakJmZqs.jpg" alt=""><span class="n">4</span></div>
+          <div class="txt"><div class="t">Episodio 4</div><div class="s">hace 56 días</div></div>
+          <div class="state">Sin empezar</div>
+        </article>
+        <article class="ep">
+          <div class="thumb"><img src="https://s4.anilist.co/file/anilistcdn/media/anime/banner/269-08ar2HJOUAuL.jpg" alt=""><span class="n">3</span></div>
+          <div class="txt"><div class="t">Episodio 3</div><div class="s">hace 63 días</div></div>
+          <div class="state">Sin empezar</div>
+        </article>
+
+        <!-- Fila 6: 2 y 1 (vistos) -->
+        <article class="ep watched">
+          <div class="thumb"><img src="https://s4.anilist.co/file/anilistcdn/media/anime/banner/195516-B5M0cPaQbQXI.jpg" alt=""><span class="n">2</span></div>
+          <div class="txt"><div class="t">Episodio 2</div><div class="s">hace 70 días</div></div>
+          <div class="state"><span>Visto</span><span class="check"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg></span></div>
+          <div class="pbar"><i style="width:100%"></i></div>
+        </article>
+        <article class="ep watched">
+          <div class="thumb"><img src="https://s4.anilist.co/file/anilistcdn/media/anime/banner/172192-jibcmb7wdbzk.jpg" alt=""><span class="n">1</span></div>
+          <div class="txt"><div class="t">Episodio 1</div><div class="s">hace 77 días</div></div>
+          <div class="state"><span>Visto</span><span class="check"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg></span></div>
+          <div class="pbar"><i style="width:100%"></i></div>
+        </article>
+      </div>
+    </section>
+
+    <footer class="hint">
+      <span class="key"><kbd>OK</kbd> Reproducir</span>
+      <span class="sep"></span>
+      <span class="key"><kbd>Mantener OK</kbd> Marcar como visto</span>
+      <span class="sep"></span>
+      <span class="key"><kbd>←</kbd><kbd>→</kbd> Orden / vista</span>
+      <span class="sep"></span>
+      <span class="key"><kbd>Atrás</kbd> Volver</span>
+      <span class="right">AnimeTV · Ficha del anime</span>
+    </footer>
+  </div>
+</div>
+</body>
+</html>

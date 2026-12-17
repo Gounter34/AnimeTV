@@ -24,4 +24,10 @@ public class ByseStreamsTest {
     }
     @Test public void excessiveChallengeDifficultyFailsQuickly()throws Exception{try{ByseStreams.solve("nonce",30);fail("Unbounded challenge");}catch(java.io.IOException expected){assertTrue(expected.getMessage().contains("costosa"));}}
     @Test public void canceledChallengeStopsWork()throws Exception{Thread.currentThread().interrupt();try{ByseStreams.solve("nonce",8);fail("Canceled challenge");}catch(java.io.IOException expected){}finally{Thread.interrupted();}}
+    @Test public void embedIdIgnoresTrailingSlashAndEmptyPaths()throws Exception{
+        assertEquals("1rf6ylkq0hte",ByseStreams.videoId(okhttp3.HttpUrl.get("https://bysekoze.com/e/1rf6ylkq0hte/")));
+        assertEquals("lewdm0dwm8j2",ByseStreams.videoId(okhttp3.HttpUrl.get("https://byselapuix.com/e/lewdm0dwm8j2")));
+        assertEquals("abc123",ByseStreams.videoId(okhttp3.HttpUrl.get("https://byse.example/embed/abc123///?x=1#frag")));
+        try{ByseStreams.videoId(okhttp3.HttpUrl.get("https://byse.example/"));fail("Sin identificador");}catch(java.io.IOException expected){assertTrue(expected.getMessage().contains("identificador"));}
+    }
 }

@@ -1,0 +1,173 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>AnimeTV · Mockup Calendario 1920×1080</title>
+<link rel="stylesheet" href="mockup.css">
+<style>
+  .days{display:flex;gap:12px;margin-top:22px}
+  .day{flex:1;height:74px;border-radius:20px;display:flex;align-items:center;justify-content:center;gap:12px;background:rgba(18,25,37,.80);border:1px solid rgba(255,255,255,.09);position:relative}
+  .day .w{font-size:13px;font-weight:800;letter-spacing:1.6px;color:#8A99AE}
+  .day .n{font-size:28px;font-weight:800;color:#DCE7F5;letter-spacing:-.5px}
+  .day .today{position:absolute;top:-9px;right:14px;font-size:10.5px;font-weight:800;letter-spacing:.8px;text-transform:uppercase;padding:3px 8px;border-radius:8px;background:linear-gradient(135deg,#49A6FF,#1E6BF0);color:#fff;box-shadow:0 6px 16px rgba(20,90,220,.5)}
+  .day.on{background:linear-gradient(135deg,rgba(61,155,255,.96),rgba(30,107,240,.96));border-color:rgba(102,204,255,.8);box-shadow:0 12px 30px rgba(20,90,220,.45),0 0 32px rgba(46,139,255,.28)}
+  .day.on .w{color:#E6F4FF}.day.on .n{color:#fff}
+
+  .agenda{display:grid;grid-template-columns:1fr 1fr;gap:14px 18px}
+  .entry{position:relative;display:flex;align-items:center;gap:16px;height:98px;padding:8px 18px 8px 8px;border-radius:18px;overflow:hidden;background:rgba(17,24,36,.80);border:1px solid rgba(255,255,255,.07);box-shadow:0 10px 22px rgba(0,0,0,.22)}
+  .entry .time{flex:none;width:92px;text-align:center}
+  .entry .time b{display:block;font-size:24px;font-weight:800;letter-spacing:-.4px;color:#8FD6FF}
+  .entry .time span{display:block;margin-top:2px;font-size:12px;font-weight:600;color:#8A99AE}
+  .entry .thumb{flex:none;width:148px;height:82px;border-radius:12px;overflow:hidden;background:#0D121B;box-shadow:0 6px 16px rgba(0,0,0,.35)}
+  .entry .thumb img{width:100%;height:100%;object-fit:cover;object-position:center 30%;display:block;filter:saturate(1.04) brightness(.92)}
+  .entry .txt{flex:1;min-width:0}
+  .entry .txt .t{font-size:20px;font-weight:800;letter-spacing:-.2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .entry .txt .s{margin-top:5px;font-size:13.5px;font-weight:600;color:#93A3B8;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .entry .txt .s b{color:#8FD6FF;font-weight:700}
+  .entry .badge{flex:none}
+  .entry.focus{background:linear-gradient(135deg,rgba(27,40,60,.97),rgba(19,29,45,.97));box-shadow:0 0 0 2.5px var(--ring),0 0 0 6px rgba(46,139,255,.18),0 18px 36px rgba(0,0,0,.45),0 0 42px rgba(46,139,255,.28);z-index:2;transform:scale(1.015)}
+  .entry.focus .thumb img{filter:saturate(1.12) brightness(1.04)}
+
+  .upcoming{display:flex;gap:20px;padding:14px 12px 12px;margin:0 -12px}
+  .upcoming .poster{width:168px;height:252px}
+  .upcoming .daytag{position:absolute;left:12px;top:12px;display:flex;align-items:center;gap:6px;height:26px;padding:0 10px;border-radius:13px;background:rgba(8,11,17,.78);border:1px solid rgba(255,255,255,.10);font-size:11.5px;font-weight:800;letter-spacing:.6px;color:#CDEBFF}
+</style>
+</head>
+<body>
+<div class="stage">
+  <div class="ambient">
+    <div class="art" style="background-image:url('https://s4.anilist.co/file/anilistcdn/media/anime/banner/195516-B5M0cPaQbQXI.jpg')"></div>
+    <div class="scrim"></div><div class="fade"></div><div class="grain"></div>
+  </div>
+
+  <aside class="rail">
+    <div class="brand">
+      <div class="mark"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8.5 5.6 4.8A1.6 1.6 0 0 1 8.5 4l1 1.3h5L15.5 4a1.6 1.6 0 0 1 2.9.8L20 8.5"/><rect x="3" y="8.5" width="18" height="11" rx="3"/><path d="M8.3 12v3M6.8 13.5h3"/><circle cx="15.5" cy="13" r=".9" fill="currentColor"/><circle cx="17.6" cy="14.6" r=".9" fill="currentColor"/></svg></div>
+      <div class="word">Anime<span>TV</span></div>
+    </div>
+    <div class="nav"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V20a1 1 0 0 0 1 1h4v-6h4v6h4a1 1 0 0 0 1-1V9.5"/></svg></span><span>Inicio</span></div>
+    <div class="nav"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7.5" height="7.5" rx="1.8"/><rect x="13.5" y="3" width="7.5" height="7.5" rx="1.8"/><rect x="3" y="13.5" width="7.5" height="7.5" rx="1.8"/><rect x="13.5" y="13.5" width="7.5" height="7.5" rx="1.8"/></svg></span><span>Catálogo</span></div>
+    <div class="nav active"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M8 3v4M16 3v4M3 10h18"/></svg></span><span>Calendario</span></div>
+    <div class="nav"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20.5s-7.5-4.6-7.5-10.2A4.3 4.3 0 0 1 12 7.6a4.3 4.3 0 0 1 7.5 2.7c0 5.6-7.5 10.2-7.5 10.2Z"/></svg></span><span>Favoritos</span></div>
+    <div class="nav"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3.2"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.9l.1.1a2 2 0 1 1-2.9 2.9l-.1-.1a1.7 1.7 0 0 0-1.9-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.6 1.7 1.7 0 0 0-1.9.3l-.1.1a2 2 0 1 1-2.9-2.9l.1-.1a1.7 1.7 0 0 0 .3-1.9 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.6-1.1 1.7 1.7 0 0 0-.3-1.9l-.1-.1a2 2 0 1 1 2.9-2.9l.1.1a1.7 1.7 0 0 0 1.9.3H9.3a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.9-.3l.1-.1a2 2 0 1 1 2.9 2.9l-.1.1a1.7 1.7 0 0 0-.3 1.9v.1a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1Z"/></svg></span><span>Ajustes</span></div>
+    <div class="spacer"></div>
+    <div class="version"><span>Beta</span><b>v0.32.0</b></div>
+  </aside>
+
+  <main class="main">
+    <div class="topbar">
+      <div>
+        <h1><span class="dot"></span>Calendario</h1>
+        <div class="sub">Tu semana de anime · horario local referencial</div>
+      </div>
+      <div class="side-chip">
+        <div class="logo">AV1</div>
+        <div class="txt"><small>FUENTE ACTIVA</small><b>AnimeAV1</b></div>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>
+      </div>
+    </div>
+
+    <div class="days">
+      <div class="day"><span class="w">LUN</span><span class="n">14</span></div>
+      <div class="day"><span class="w">MAR</span><span class="n">15</span></div>
+      <div class="day on"><span class="w">MIÉ</span><span class="n">16</span><span class="today">Hoy</span></div>
+      <div class="day"><span class="w">JUE</span><span class="n">17</span></div>
+      <div class="day"><span class="w">VIE</span><span class="n">18</span></div>
+      <div class="day"><span class="w">SÁB</span><span class="n">19</span></div>
+      <div class="day"><span class="w">DOM</span><span class="n">20</span></div>
+    </div>
+
+    <div class="sec-head">
+      <h2>Miércoles 16 · Hoy</h2>
+      <span class="meta">6 animes en emisión</span>
+      <span class="line"></span>
+    </div>
+
+    <section class="agenda">
+      <article class="entry focus">
+        <div class="time"><b>10:00</b><span>hace 2 horas</span></div>
+        <div class="thumb"><img src="https://s4.anilist.co/file/anilistcdn/media/anime/banner/212888-ZsnNegBCKXQq.jpg" alt=""></div>
+        <div class="txt"><div class="t">Tempal: Item no Chikara</div><div class="s"><b>Episodio 3</b> · recién estrenado</div></div>
+        <span class="badge on">En emisión</span>
+      </article>
+      <article class="entry">
+        <div class="time"><b>11:30</b><span>hace 1 hora</span></div>
+        <div class="thumb"><img src="https://s4.anilist.co/file/anilistcdn/media/anime/banner/211778-ZbXEhqfFkj62.jpg" alt=""></div>
+        <div class="txt"><div class="t">Sekai Saikyou no Majo, Hajimemashita</div><div class="s"><b>Episodio 10</b> · recién estrenado</div></div>
+        <span class="badge on">En emisión</span>
+      </article>
+      <article class="entry">
+        <div class="time"><b>13:00</b><span>en 45 minutos</span></div>
+        <div class="thumb"><img src="https://s4.anilist.co/file/anilistcdn/media/anime/banner/159042-X0mqyaUFBkms.jpg" alt=""></div>
+        <div class="txt"><div class="t">Tensei Shitara Ken Deshita 2nd Season</div><div class="s"><b>Episodio 13</b> · próximo estreno</div></div>
+        <span class="badge soon">Estreno</span>
+      </article>
+      <article class="entry">
+        <div class="time"><b>16:00</b><span>en 3 horas</span></div>
+        <div class="thumb"><img src="https://s4.anilist.co/file/anilistcdn/media/anime/banner/172192-jibcmb7wdbzk.jpg" alt=""></div>
+        <div class="txt"><div class="t">Kikansha no Mahou wa Tokubetsu desu 2nd Season</div><div class="s"><b>Episodio 12</b> · próximo estreno</div></div>
+        <span class="badge soon">Estreno</span>
+      </article>
+      <article class="entry">
+        <div class="time"><b>18:30</b><span>en 5 horas</span></div>
+        <div class="thumb"><img src="https://s4.anilist.co/file/anilistcdn/media/anime/banner/195516-B5M0cPaQbQXI.jpg" alt=""></div>
+        <div class="txt"><div class="t">Kusuriya no Hitorigoto 3rd Season</div><div class="s"><b>Episodio 11</b> · próximo estreno</div></div>
+        <span class="badge soon">Estreno</span>
+      </article>
+      <article class="entry">
+        <div class="time"><b>21:00</b><span>en 8 horas</span></div>
+        <div class="thumb"><img src="https://s4.anilist.co/file/anilistcdn/media/anime/banner/195604-lQpCzTziSA17.jpg" alt=""></div>
+        <div class="txt"><div class="t">Black Clover 2nd Season</div><div class="s"><b>Episodio 11</b> · próximo estreno</div></div>
+        <span class="badge soon">Estreno</span>
+      </article>
+    </section>
+
+    <div class="sec-head">
+      <h2>Próximos días</h2>
+      <span class="meta">Jueves 17 — Domingo 20</span>
+      <span class="line"></span>
+    </div>
+    <section class="upcoming">
+      <article class="poster">
+        <img src="https://s4.anilist.co/file/anilistcdn/media/anime/cover/large/bx195516-MJpUZlOberqH.jpg" alt="">
+        <div class="shade"></div><span class="daytag">JUE · 18:30</span>
+        <div class="info"><div class="t">Kusuriya no Hitorigoto 3rd Season</div><div class="e">Episodio 11</div></div>
+      </article>
+      <article class="poster">
+        <img src="https://s4.anilist.co/file/anilistcdn/media/anime/cover/large/bx213457-gN5p1GZjK3zi.jpg" alt="">
+        <div class="shade"></div><span class="daytag">JUE · 21:00</span>
+        <div class="info"><div class="t">Fool Night</div><div class="e">Episodio 13</div></div>
+      </article>
+      <article class="poster">
+        <img src="https://s4.anilist.co/file/anilistcdn/media/anime/cover/large/bx195604-tSZcfKbVqSEG.jpg" alt="">
+        <div class="shade"></div><span class="daytag">VIE · 12:00</span>
+        <div class="info"><div class="t">Black Clover 2nd Season</div><div class="e">Episodio 11</div></div>
+      </article>
+      <article class="poster">
+        <img src="https://s4.anilist.co/file/anilistcdn/media/anime/cover/large/bx176314-lpvca6vjmkeO.jpg" alt="">
+        <div class="shade"></div><span class="daytag">VIE · 16:45</span>
+        <div class="info"><div class="t">Sasaki to Pii-chan Season 2</div><div class="e">Episodio 10</div></div>
+      </article>
+      <article class="poster">
+        <img src="https://s4.anilist.co/file/anilistcdn/media/anime/cover/large/bx21-ELSYx3yMPcKM.jpg" alt="">
+        <div class="shade"></div><span class="daytag">SÁB · 09:30</span>
+        <div class="info"><div class="t">One Piece</div><div class="e">Episodio 1142</div></div>
+      </article>
+      <article class="poster">
+        <img src="https://s4.anilist.co/file/anilistcdn/media/anime/cover/large/bx206949-4HYI3YuP0eLI.png" alt="">
+        <div class="shade"></div><span class="daytag">DOM · 11:00</span>
+        <div class="info"><div class="t">Kyouran Reijou Nia Liston</div><div class="e">Episodio 12</div></div>
+      </article>
+    </section>
+
+    <footer class="hint">
+      <span class="key"><kbd>OK</kbd> Ver ficha</span><span class="sep"></span>
+      <span class="key"><kbd>←</kbd><kbd>→</kbd> Cambiar de día</span><span class="sep"></span>
+      <span class="key"><kbd>↑</kbd><kbd>↓</kbd> Navegar</span><span class="sep"></span>
+      <span class="key"><kbd>Atrás</kbd> Volver</span>
+      <span class="right">AnimeTV · Calendario</span>
+    </footer>
+  </main>
+</div>
+</body>
+</html>

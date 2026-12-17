@@ -1,0 +1,314 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>AnimeTV · Mockup Inicio 1920×1080</title>
+<style>
+  :root{
+    --bg:#080B11; --panel:#141A24; --panel2:#1B2331; --text:#F3F5FA; --muted:#93A1B5;
+    --accent:#2E8BFF; --accent2:#66CCFF; --ring:#58B6FF;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{width:1920px;height:1080px;overflow:hidden;background:var(--bg);color:var(--text);
+    font-family:"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;-webkit-font-smoothing:antialiased}
+  .stage{position:relative;width:1920px;height:1080px;overflow:hidden}
+
+  /* ---- Fondo ambiente: backdrop difuminado + scrims (una sola capa de imagen) ---- */
+  .ambient{position:absolute;inset:0;z-index:0;overflow:hidden;background:
+    radial-gradient(1100px 620px at 78% 8%,rgba(46,139,255,.20),transparent 62%),
+    radial-gradient(900px 560px at 38% 108%,rgba(123,97,255,.16),transparent 60%),#080B11}
+  .ambient .art{position:absolute;right:-120px;top:-170px;width:1420px;height:800px;
+    background:url("https://s4.anilist.co/file/anilistcdn/media/anime/banner/159042-X0mqyaUFBkms.jpg") center/cover no-repeat;
+    filter:blur(34px) saturate(1.35) brightness(.72);transform:scale(1.22);opacity:.62}
+  .ambient .scrim{position:absolute;inset:0;background:
+    linear-gradient(90deg,#080B11 0%,rgba(8,11,17,.94) 26%,rgba(8,11,17,.62) 52%,rgba(8,11,17,.38) 78%,rgba(8,11,17,.72) 100%)}
+  .ambient .fade{position:absolute;inset:0;background:
+    linear-gradient(180deg,rgba(8,11,17,.55) 0%,rgba(8,11,17,.08) 30%,rgba(8,11,17,.55) 66%,#080B11 94%)}
+  .ambient .grain{position:absolute;inset:0;opacity:.05;background-image:radial-gradient(rgba(255,255,255,.9) .6px,transparent .6px);background-size:3px 3px}
+
+  /* ---- Rail lateral ---- */
+  .rail{position:absolute;left:0;top:0;bottom:0;width:252px;z-index:5;padding:34px 20px 26px;
+    display:flex;flex-direction:column;background:linear-gradient(180deg,rgba(17,23,34,.90),rgba(9,13,20,.95));
+    border-right:1px solid rgba(255,255,255,.06)}
+  .brand{display:flex;align-items:center;gap:13px;padding:4px 12px 34px}
+  .brand .mark{width:46px;height:46px;border-radius:14px;display:grid;place-items:center;
+    background:linear-gradient(140deg,#49A6FF,#1C63E8 55%,#7B61FF);box-shadow:0 8px 22px rgba(46,139,255,.42),inset 0 1px 0 rgba(255,255,255,.35)}
+  .brand .mark svg{width:27px;height:27px;color:#fff}
+  .brand .word{font-size:27px;font-weight:800;letter-spacing:.2px}
+  .brand .word span{color:var(--accent2)}
+  .nav{display:flex;align-items:center;gap:16px;height:64px;padding:0 22px;margin-bottom:10px;border-radius:40px;
+    color:var(--muted);font-size:21px;font-weight:600;position:relative}
+  .nav .ic{display:grid;place-items:center;width:28px;height:28px;color:#7F8EA3}
+  .nav .ic svg{width:25px;height:25px}
+  .nav.active{color:#fff;background:linear-gradient(90deg,rgba(46,139,255,.30),rgba(46,139,255,.05));
+    box-shadow:inset 0 0 0 1.5px rgba(102,204,255,.55),0 12px 30px rgba(46,139,255,.20)}
+  .nav.active .ic{color:#86D3FF}
+  .nav.active::before{content:"";position:absolute;left:-20px;top:16px;bottom:16px;width:5px;border-radius:0 6px 6px 0;
+    background:linear-gradient(180deg,#7AD4FF,#2E8BFF);box-shadow:0 0 16px rgba(102,204,255,.85)}
+  .rail .spacer{flex:1}
+  .rail .version{padding:0 12px;display:flex;align-items:center;justify-content:space-between;color:#5D6A7D;font-size:13px;letter-spacing:.3px}
+  .rail .version b{color:#8B9AB0;font-weight:600}
+
+  /* ---- Contenido principal ---- */
+  .main{position:absolute;left:252px;top:0;right:0;bottom:0;z-index:4;padding:46px 56px 26px 46px;display:flex;flex-direction:column}
+  .topbar{display:flex;align-items:flex-start;justify-content:space-between}
+  .eyebrow{font-size:13px;font-weight:800;letter-spacing:3.4px;color:#6FB3F2;margin-bottom:10px}
+  h1{font-size:42px;font-weight:800;letter-spacing:-.6px;line-height:1.12;text-shadow:0 4px 22px rgba(0,0,0,.45)}
+  h1 em{font-style:normal;background:linear-gradient(90deg,#8AD8FF,#3F8CFF);-webkit-background-clip:text;background-clip:text;color:transparent}
+  .sub{margin-top:9px;font-size:18px;color:#A9B7CA}
+  .source{display:flex;align-items:center;gap:11px;height:48px;padding:0 18px 0 9px;border-radius:26px;
+    background:rgba(18,25,37,.80);border:1px solid rgba(255,255,255,.10);box-shadow:0 10px 26px rgba(0,0,0,.28)}
+  .source .logo{width:30px;height:30px;border-radius:50%;display:grid;place-items:center;font-size:13px;font-weight:900;color:#fff;
+    background:linear-gradient(140deg,#FF7B5C,#D22C3A)}
+  .source .txt{display:flex;flex-direction:column;line-height:1.1}
+  .source .txt small{font-size:11px;color:#8A99AE;font-weight:600;letter-spacing:.4px}
+  .source .txt b{font-size:16px;font-weight:700}
+  .source .chev{color:#8A99AE;display:grid;place-items:center;margin-left:4px}
+  .source .chev svg{width:16px;height:16px}
+
+  .section{margin-top:34px}
+  .sec-head{display:flex;align-items:center;gap:14px;margin-bottom:16px;padding:0 2px}
+  .sec-head h2{font-size:26px;font-weight:800;letter-spacing:-.2px;text-shadow:0 2px 12px rgba(0,0,0,.5)}
+  .sec-head .dot{width:8px;height:8px;border-radius:50%;background:linear-gradient(135deg,#7AD4FF,#2E8BFF);box-shadow:0 0 10px rgba(102,204,255,.9)}
+  .sec-head .meta{font-size:15px;color:#93A3B8;font-weight:500;margin-left:2px}
+  .sec-head .line{flex:1;height:1px;background:linear-gradient(90deg,rgba(255,255,255,.14),rgba(255,255,255,0))}
+
+  /* ---- Seguir viendo (16:9) ---- */
+  .railrow{display:flex;gap:22px;margin:0 -12px;padding:14px 12px 20px}
+  .ccard{position:relative;flex:none;width:368px;height:208px;border-radius:20px;overflow:hidden;background:#121925;
+    box-shadow:0 14px 30px rgba(0,0,0,.42),inset 0 0 0 1px rgba(255,255,255,.07)}
+  .ccard img{width:100%;height:100%;object-fit:cover;display:block;filter:saturate(1.02) brightness(.94)}
+  .ccard .shade{position:absolute;inset:0;background:linear-gradient(180deg,rgba(5,8,13,.10) 22%,rgba(5,8,13,.66) 66%,rgba(5,8,13,.96) 100%)}
+  .ccard .src{position:absolute;left:14px;top:14px;display:flex;align-items:center;gap:7px;height:27px;padding:0 11px 0 6px;border-radius:14px;
+    background:rgba(8,11,17,.74);border:1px solid rgba(255,255,255,.08);font-size:12px;font-weight:700;letter-spacing:.3px}
+  .ccard .src i{width:15px;height:15px;border-radius:50%;background:linear-gradient(140deg,#FF7B5C,#D22C3A)}
+  .ccard .src.alt i{background:linear-gradient(140deg,#FFC65C,#E07A1F)}
+  .ccard .src.alt2 i{background:linear-gradient(140deg,#6FE3FF,#2563EB)}
+  .ccard .src.alt3 i{background:linear-gradient(140deg,#C084FC,#6D28D9)}
+  .ccard .ep{position:absolute;left:18px;right:18px;bottom:19px}
+  .ccard .ep .t{font-size:21px;font-weight:800;letter-spacing:-.1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-shadow:0 2px 10px rgba(0,0,0,.65)}
+  .ccard .ep .m{margin-top:5px;display:flex;align-items:center;gap:8px;font-size:14px;font-weight:500;color:#C8D4E5}
+  .ccard .ep .m b{color:#8FD6FF;font-weight:700}
+  .ccard .bar{position:absolute;left:0;right:0;bottom:0;height:6px;background:rgba(255,255,255,.16)}
+  .ccard .bar i{display:block;height:100%;border-radius:0 4px 4px 0;background:linear-gradient(90deg,#2E8BFF,#7AD4FF);box-shadow:0 0 12px rgba(102,204,255,.75)}
+  .ccard.active{box-shadow:0 0 0 3px var(--ring),0 0 0 7px rgba(46,139,255,.20),0 26px 52px rgba(0,0,0,.62),0 0 54px rgba(46,139,255,.38);transform:scale(1.05);z-index:3}
+  .ccard.active img{filter:saturate(1.12) brightness(1.05);transform:scale(1.03)}
+  .ccard:not(.active){opacity:.94}
+  .ccard .play{position:absolute;left:50%;top:43%;width:58px;height:58px;margin:-29px 0 0 -29px;border-radius:50%;display:grid;place-items:center;
+    background:rgba(9,13,21,.60);border:1.6px solid rgba(255,255,255,.85);box-shadow:0 8px 22px rgba(0,0,0,.45),0 0 24px rgba(102,204,255,.35)}
+  .ccard .play svg{width:24px;height:24px;color:#fff;margin-left:4px}
+
+  /* ---- Capítulos recientes (pósters) ---- */
+  .posters{display:flex;gap:21px;margin:0 -12px;padding:12px 12px 18px}
+  .pcard{position:relative;flex:none;width:203px;height:304px;border-radius:18px;overflow:hidden;background:#121925;
+    box-shadow:0 14px 28px rgba(0,0,0,.42),inset 0 0 0 1px rgba(255,255,255,.07)}
+  .pcard img{width:100%;height:100%;object-fit:cover;display:block;filter:saturate(1.03) brightness(.95)}
+  .pcard .shade{position:absolute;inset:0;background:linear-gradient(180deg,rgba(5,8,13,0) 36%,rgba(5,8,13,.74) 70%,rgba(5,8,13,.97) 100%)}
+  .pcard .badges{position:absolute;top:12px;right:12px;display:flex;flex-direction:column;gap:6px;align-items:flex-end}
+  .badge{font-size:10.5px;font-weight:800;letter-spacing:.6px;text-transform:uppercase;padding:4px 8px;border-radius:7px;
+    background:rgba(15,21,31,.80);border:1px solid rgba(255,255,255,.10);color:#DCE6F3}
+  .badge.on{background:rgba(20,116,86,.90);border-color:rgba(88,225,176,.40);color:#E2FFF5}
+  .badge.soon{background:rgba(112,84,28,.90);border-color:rgba(255,206,110,.38);color:#FFF3D6}
+  .pcard .info{position:absolute;left:14px;right:14px;bottom:14px}
+  .pcard .info .t{font-size:17.5px;font-weight:800;line-height:1.2;letter-spacing:-.1px;text-shadow:0 2px 9px rgba(0,0,0,.7);
+    display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+  .pcard .info .e{margin-top:7px;font-size:13px;font-weight:600;color:#8FD6FF;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .pcard .info .e span{color:#A9B7CA;font-weight:500}
+
+  /* ---- Pie con ayudas del mando ---- */
+  .hint{margin-top:auto;display:flex;align-items:center;gap:22px;font-size:14px;color:#8191A6;padding:6px 2px 0}
+  .hint .key{display:inline-flex;align-items:center;gap:7px}
+  .hint kbd{display:inline-grid;place-items:center;min-width:30px;height:26px;padding:0 8px;border-radius:8px;font-family:inherit;font-size:12px;font-weight:800;color:#DCE7F5;
+    background:rgba(24,32,46,.9);border:1px solid rgba(255,255,255,.13);box-shadow:0 2px 0 rgba(0,0,0,.35)}
+  .hint .sep{width:1px;height:16px;background:rgba(255,255,255,.10)}
+  .hint .right{margin-left:auto;color:#66758A}
+</style>
+</head>
+<body>
+<div class="stage">
+
+  <!-- Fondo ambiente -->
+  <div class="ambient">
+    <div class="art"></div>
+    <div class="scrim"></div>
+    <div class="fade"></div>
+    <div class="grain"></div>
+  </div>
+
+  <!-- Menú lateral -->
+  <aside class="rail">
+    <div class="brand">
+      <div class="mark">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M4 8.5 5.6 4.8A1.6 1.6 0 0 1 8.5 4l1 1.3h5L15.5 4a1.6 1.6 0 0 1 2.9.8L20 8.5"/>
+          <rect x="3" y="8.5" width="18" height="11" rx="3"/>
+          <path d="M8.3 12v3M6.8 13.5h3"/><circle cx="15.5" cy="13" r=".9" fill="currentColor"/><circle cx="17.6" cy="14.6" r=".9" fill="currentColor"/>
+        </svg>
+      </div>
+      <div class="word">Anime<span>TV</span></div>
+    </div>
+
+    <div class="nav active">
+      <span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V20a1 1 0 0 0 1 1h4v-6h4v6h4a1 1 0 0 0 1-1V9.5"/></svg></span>
+      <span>Inicio</span>
+    </div>
+    <div class="nav">
+      <span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7.5" height="7.5" rx="1.8"/><rect x="13.5" y="3" width="7.5" height="7.5" rx="1.8"/><rect x="3" y="13.5" width="7.5" height="7.5" rx="1.8"/><rect x="13.5" y="13.5" width="7.5" height="7.5" rx="1.8"/></svg></span>
+      <span>Catálogo</span>
+    </div>
+    <div class="nav">
+      <span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M8 3v4M16 3v4M3 10h18"/></svg></span>
+      <span>Calendario</span>
+    </div>
+    <div class="nav">
+      <span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20.5s-7.5-4.6-7.5-10.2A4.3 4.3 0 0 1 12 7.6a4.3 4.3 0 0 1 7.5 2.7c0 5.6-7.5 10.2-7.5 10.2Z"/></svg></span>
+      <span>Favoritos</span>
+    </div>
+    <div class="nav">
+      <span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3.2"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.9l.1.1a2 2 0 1 1-2.9 2.9l-.1-.1a1.7 1.7 0 0 0-1.9-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.6 1.7 1.7 0 0 0-1.9.3l-.1.1a2 2 0 1 1-2.9-2.9l.1-.1a1.7 1.7 0 0 0 .3-1.9 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.6-1.1 1.7 1.7 0 0 0-.3-1.9l-.1-.1a2 2 0 1 1 2.9-2.9l.1.1a1.7 1.7 0 0 0 1.9.3H9.3a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.9-.3l.1-.1a2 2 0 1 1 2.9 2.9l-.1.1a1.7 1.7 0 0 0-.3 1.9v.1a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1Z"/></svg></span>
+      <span>Ajustes</span>
+    </div>
+
+    <div class="spacer"></div>
+    <div class="version"><span>Beta</span><b>v0.32.0</b></div>
+  </aside>
+
+  <!-- Zona principal -->
+  <main class="main">
+    <header class="topbar">
+      <div>
+        <div class="eyebrow">INICIO</div>
+        <h1>Hoy hay algo <em>nuevo</em> para ver</h1>
+        <div class="sub">Últimos capítulos publicados</div>
+      </div>
+      <div class="source">
+        <div class="logo">AV1</div>
+        <div class="txt"><small>FUENTE ACTIVA</small><b>AnimeAV1</b></div>
+        <div class="chev"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></div>
+      </div>
+    </header>
+
+    <!-- Seguir viendo -->
+    <section class="section" style="margin-top:38px">
+      <div class="sec-head">
+        <span class="dot"></span>
+        <h2>Seguir viendo</h2>
+        <span class="meta">4 episodios en curso</span>
+        <span class="line"></span>
+      </div>
+      <div class="railrow">
+        <article class="ccard active">
+          <img src="https://s4.anilist.co/file/anilistcdn/media/anime/banner/159042-X0mqyaUFBkms.jpg" alt="">
+          <div class="shade"></div>
+          <div class="play"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M7 4.5v15l13-7.5z"/></svg></div>
+          <div class="src"><i></i>AnimeAV1</div>
+          <div class="ep">
+            <div class="t">Tensei Shitara Ken Deshita 2nd Season</div>
+            <div class="m"><b>Episodio 12</b><span>·</span><span>12 min restantes</span></div>
+          </div>
+          <div class="bar"><i style="width:62%"></i></div>
+        </article>
+
+        <article class="ccard">
+          <img src="https://s4.anilist.co/file/anilistcdn/media/anime/banner/195516-B5M0cPaQbQXI.jpg" alt="">
+          <div class="shade"></div>
+          <div class="src alt"><i></i>Tioanime</div>
+          <div class="ep">
+            <div class="t">Kusuriya no Hitorigoto 3rd Season</div>
+            <div class="m"><b>Episodio 11</b><span>·</span><span>9 min restantes</span></div>
+          </div>
+          <div class="bar"><i style="width:78%"></i></div>
+        </article>
+
+        <article class="ccard">
+          <img src="https://s4.anilist.co/file/anilistcdn/media/anime/banner/172192-jibcmb7wdbzk.jpg" alt="">
+          <div class="shade"></div>
+          <div class="src alt2"><i></i>JKAnime</div>
+          <div class="ep">
+            <div class="t">Kikansha no Mahou wa Tokubetsu desu 2nd Season</div>
+            <div class="m"><b>Episodio 11</b><span>·</span><span>18 min restantes</span></div>
+          </div>
+          <div class="bar"><i style="width:41%"></i></div>
+        </article>
+
+        <article class="ccard">
+          <img src="https://s4.anilist.co/file/anilistcdn/media/anime/banner/195604-lQpCzTziSA17.jpg" alt="">
+          <div class="shade"></div>
+          <div class="src alt3"><i></i>Latanime</div>
+          <div class="ep">
+            <div class="t">Black Clover 2nd Season</div>
+            <div class="m"><b>Episodio 10</b><span>·</span><span>21 min restantes</span></div>
+          </div>
+          <div class="bar"><i style="width:26%"></i></div>
+        </article>
+      </div>
+    </section>
+
+    <!-- Capítulos recientes -->
+    <section class="section" style="margin-top:24px">
+      <div class="sec-head">
+        <span class="dot"></span>
+        <h2>Capítulos recientes</h2>
+        <span class="meta">Estrenos de hoy</span>
+        <span class="line"></span>
+      </div>
+      <div class="posters">
+        <article class="pcard">
+          <img src="https://s4.anilist.co/file/anilistcdn/media/anime/cover/large/bx212888-NhyvqPt5aIuJ.jpg" alt="">
+          <div class="shade"></div>
+          <div class="badges"><span class="badge on">En emisión</span><span class="badge">Serie</span></div>
+          <div class="info"><div class="t">Tempal: Item no Chikara</div><div class="e">Episodio 3 <span>· hace 2 h</span></div></div>
+        </article>
+        <article class="pcard">
+          <img src="https://s4.anilist.co/file/anilistcdn/media/anime/cover/large/bx211778-0MXK5HqVFBYH.jpg" alt="">
+          <div class="shade"></div>
+          <div class="badges"><span class="badge on">En emisión</span><span class="badge">Serie</span></div>
+          <div class="info"><div class="t">Sekai Saikyou no Majo, Hajimemashita</div><div class="e">Episodio 10 <span>· hace 4 h</span></div></div>
+        </article>
+        <article class="pcard">
+          <img src="https://s4.anilist.co/file/anilistcdn/media/anime/cover/large/bx159042-GGFwlDskc5vR.png" alt="">
+          <div class="shade"></div>
+          <div class="badges"><span class="badge on">En emisión</span><span class="badge">Serie</span></div>
+          <div class="info"><div class="t">Tensei Shitara Ken Deshita 2nd Season</div><div class="e">Episodio 12 <span>· hace 5 h</span></div></div>
+        </article>
+        <article class="pcard">
+          <img src="https://s4.anilist.co/file/anilistcdn/media/anime/cover/large/bx172192-W7P5xEUaxF3y.jpg" alt="">
+          <div class="shade"></div>
+          <div class="badges"><span class="badge on">En emisión</span><span class="badge">Serie</span></div>
+          <div class="info"><div class="t">Kikansha no Mahou wa Tokubetsu desu 2nd Season</div><div class="e">Episodio 11 <span>· hace 6 h</span></div></div>
+        </article>
+        <article class="pcard">
+          <img src="https://s4.anilist.co/file/anilistcdn/media/anime/cover/large/bx213457-gN5p1GZjK3zi.jpg" alt="">
+          <div class="shade"></div>
+          <div class="badges"><span class="badge">Finalizado</span><span class="badge">Serie</span></div>
+          <div class="info"><div class="t">Fool Night</div><div class="e">Episodio 12 <span>· hace 8 h</span></div></div>
+        </article>
+        <article class="pcard">
+          <img src="https://s4.anilist.co/file/anilistcdn/media/anime/cover/large/bx195516-MJpUZlOberqH.jpg" alt="">
+          <div class="shade"></div>
+          <div class="badges"><span class="badge on">En emisión</span><span class="badge">Serie</span></div>
+          <div class="info"><div class="t">Kusuriya no Hitorigoto 3rd Season</div><div class="e">Episodio 9 <span>· hace 9 h</span></div></div>
+        </article>
+        <article class="pcard">
+          <img src="https://s4.anilist.co/file/anilistcdn/media/anime/cover/large/bx195604-tSZcfKbVqSEG.jpg" alt="">
+          <div class="shade"></div>
+          <div class="badges"><span class="badge soon">Estreno</span><span class="badge">Serie</span></div>
+          <div class="info"><div class="t">Black Clover 2nd Season</div><div class="e">Episodio 10 <span>· hace 11 h</span></div></div>
+        </article>
+      </div>
+    </section>
+
+    <footer class="hint">
+      <span class="key"><kbd>OK</kbd> Abrir</span>
+      <span class="sep"></span>
+      <span class="key"><kbd>←</kbd><kbd>→</kbd> Mover</span>
+      <span class="sep"></span>
+      <span class="key"><kbd>↑</kbd><kbd>↓</kbd> Cambiar de fila</span>
+      <span class="sep"></span>
+      <span class="key"><kbd>Mantener OK</kbd> Quitar de Seguir viendo</span>
+      <span class="right">AnimeTV · Inicio</span>
+    </footer>
+  </main>
+</div>
+</body>
+</html>

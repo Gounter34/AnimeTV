@@ -37,9 +37,10 @@ import static pe.animetv.Models.*;
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 
 public class RedesignTest {
+    private static LinearLayout heroOf(View first){if(first instanceof FrameLayout&&"detail-background".equals(first.getTag()))return (LinearLayout)((FrameLayout)first).getChildAt(3);return (LinearLayout)first;}
     @Test public void catalogueAndDetailHaveNoRatingWidgetsOrLabels()throws Exception{
-        Anime anime=new Anime("Sousou no Frieren","test/without-stars","","Serie","Finalizado");FrameLayout card=(FrameLayout)call("portrait",new Class<?>[]{Anime.class,String.class,Runnable.class,boolean.class},anime,"",(Runnable)()->{},true);FrameLayout screen=new FrameLayout(activity);screen.addView(card,new FrameLayout.LayoutParams(280,420));activity.setContentView(screen);settle();assertNull(card.findViewWithTag("catalog-rating"));assertEquals(anime.title(),card.getContentDescription());TextView state=card.findViewWithTag("status");TextView type=(TextView)((LinearLayout)state.getParent()).getChildAt(0);assertTrue(type.getWidth()<state.getWidth());snapshot("catalogo-sin-estrellas-028",screen);
-        LinearLayout panel=new LinearLayout(activity);panel.setOrientation(LinearLayout.VERTICAL);activity.setContentView(panel);call("renderDetail",new Class<?>[]{LinearLayout.class,Detail.class,int.class},panel,new Detail(anime,"Una aventura",List.of(),List.of(),"Serie","2023","Finalizado"),(Integer)field("requestGeneration"));settle();assertNull(panel.findViewWithTag("detail-rating"));LinearLayout info=(LinearLayout)((LinearLayout)panel.getChildAt(0)).getChildAt(1);assertEquals("Serie  ·  2023  ·  Finalizado",((TextView)info.getChildAt(1)).getText().toString());snapshot("ficha-sin-estrellas-028",panel);
+        Anime anime=new Anime("Sousou no Frieren","test/without-stars","","Serie","Finalizado");FrameLayout card=(FrameLayout)call("portrait",new Class<?>[]{Anime.class,String.class,Runnable.class,boolean.class},anime,"",(Runnable)()->{},true);FrameLayout screen=new FrameLayout(activity);screen.addView(card,new FrameLayout.LayoutParams(280,420));activity.setContentView(screen);settle();assertNotNull(card.findViewWithTag("catalog-rating"));assertEquals(anime.title(),card.getContentDescription());TextView state=card.findViewWithTag("status");TextView type=(TextView)((LinearLayout)state.getParent()).getChildAt(1);assertTrue(type.getWidth()<state.getWidth());snapshot("catalogo-sin-estrellas-028",screen);
+        LinearLayout panel=new LinearLayout(activity);panel.setOrientation(LinearLayout.VERTICAL);activity.setContentView(panel);call("renderDetail",new Class<?>[]{LinearLayout.class,Detail.class,int.class},panel,new Detail(anime,"Una aventura",List.of(),List.of(),"Serie","2023","Finalizado"),(Integer)field("requestGeneration"));settle();assertNotNull(panel.findViewWithTag("detail-rating"));LinearLayout info=(LinearLayout)heroOf(panel.getChildAt(0)).getChildAt(1);assertEquals("Serie  ·  2023  ·  Finalizado",((TextView)info.getChildAt(1)).getText().toString());snapshot("ficha-sin-estrellas-028",panel);
     }
     @Test public void sourcePickerStaysCompactAfterRemovingRatings()throws Exception{
         call("loadCatalog",new Class<?>[]{int.class},1);settle();TvRowsView rows=(TvRowsView)field("catalogView");LinearLayout picker=rows.model.items.get(0).findViewWithTag("source-picker");assertEquals(TvUi.dp(activity,28),picker.getMinimumHeight());assertTrue(picker.isFocusable());assertTrue(picker.getHeight()<=TvUi.dp(activity,32));assertTrue(picker.requestFocusFromTouch());
@@ -96,7 +97,7 @@ public class RedesignTest {
 
             call("renderDetail",new Class<?>[]{LinearLayout.class,Detail.class,int.class},panel,detail,(Integer)field("requestGeneration"));
 
-            layout(panel,1800,1080);LinearLayout hero=(LinearLayout)panel.getChildAt(0);LinearLayout info=(LinearLayout)hero.getChildAt(1);
+            layout(panel,1800,1080);LinearLayout hero=heroOf(panel.getChildAt(0));LinearLayout info=(LinearLayout)hero.getChildAt(1);
 
             int[] positions={hero.getChildAt(0).getWidth(),hero.getChildAt(0).getHeight()};
 
@@ -120,7 +121,7 @@ public class RedesignTest {
 
     @Test public void catalogUsesSixColumnsAndRightAlignedTags()throws Exception{
 
-        call("loadCatalog",new Class<?>[]{int.class},1);settle();List<Anime> items=new ArrayList<>();for(int n=1;n<=6;n++)items.add(new Anime("Anime "+n,"test/"+n,"","Serie","En emisión"));TvRowsView rows=(TvRowsView)field("catalogView");call("displayGrid",new Class<?>[]{LinearLayout.class,List.class},rows.model,items);settle();LinearLayout row=(LinearLayout)rows.model.items.get(rows.model.items.size()-1);assertEquals(6,row.getChildCount());FrameLayout card=(FrameLayout)row.getChildAt(0);layout(card,TvUi.dp(activity,140),TvUi.dp(activity,210));LinearLayout tags=(LinearLayout)card.getChildAt(2);assertEquals(Gravity.RIGHT,tags.getGravity()&Gravity.HORIZONTAL_GRAVITY_MASK);assertEquals("card="+card.getWidth()+" measured="+card.getMeasuredWidth()+" tags="+tags.getWidth()+" tag="+tags.getChildAt(1).getWidth(),tags.getWidth()-tags.getPaddingRight(),tags.getChildAt(1).getRight());snapshot("catalogo",activity.getWindow().getDecorView());
+        call("loadCatalog",new Class<?>[]{int.class},1);settle();List<Anime> items=new ArrayList<>();for(int n=1;n<=6;n++)items.add(new Anime("Anime "+n,"test/"+n,"","Serie","En emisión"));TvRowsView rows=(TvRowsView)field("catalogView");call("displayGrid",new Class<?>[]{LinearLayout.class,List.class},rows.model,items);settle();LinearLayout row=(LinearLayout)rows.model.items.get(rows.model.items.size()-1);assertEquals(6,row.getChildCount());FrameLayout card=(FrameLayout)row.getChildAt(0);layout(card,TvUi.dp(activity,140),TvUi.dp(activity,210));LinearLayout tags=(LinearLayout)card.findViewWithTag("status").getParent();assertEquals(Gravity.RIGHT,tags.getGravity()&Gravity.HORIZONTAL_GRAVITY_MASK);assertEquals("card="+card.getWidth()+" measured="+card.getMeasuredWidth()+" tags="+tags.getWidth()+" tag="+tags.getChildAt(1).getWidth(),tags.getWidth()-tags.getPaddingRight(),tags.getChildAt(1).getRight());snapshot("catalogo",activity.getWindow().getDecorView());
 
     }
 
@@ -138,7 +139,7 @@ public class RedesignTest {
 
     @Test public void detailAndCompactListFitTvViewport()throws Exception{
 
-        List<Episode> episodes=new ArrayList<>();for(int n=1;n<=13;n++)episodes.add(new Episode("Episodio "+n,"test/episode/"+n));Detail detail=new Detail(new Anime("Uma Musume: Cinderella Gray","test/anime",""),"Una historia sobre carreras, amistades y nuevos desafíos. ".repeat(8),episodes,List.of(),"TV Anime","2025","Finalizado");TvRowsView view=new TvRowsView(activity);view.setBackgroundColor(TvUi.BG);view.grid.setPadding(48,48,48,48);new Store(activity).progress("test/episode/1",5000,20000);call("renderDetail",new Class<?>[]{LinearLayout.class,Detail.class,int.class},view.model,detail,(Integer)field("requestGeneration"));LinearLayout hero=(LinearLayout)view.model.items.get(0);LinearLayout info=(LinearLayout)hero.getChildAt(1);TextView synopsis=(TextView)info.getChildAt(4);assertEquals(2,synopsis.getMaxLines());((LinearLayout)view.model.items.get(1)).getChildAt(2).performClick();assertEquals("Episodio 1",view.model.items.get(2).getContentDescription());layout(view,1920,1080);Shadows.shadowOf(Looper.getMainLooper()).idle();layout(view,1920,1080);snapshot("capitulos-lista",view);
+        List<Episode> episodes=new ArrayList<>();for(int n=1;n<=13;n++)episodes.add(new Episode("Episodio "+n,"test/episode/"+n));Detail detail=new Detail(new Anime("Uma Musume: Cinderella Gray","test/anime",""),"Una historia sobre carreras, amistades y nuevos desafíos. ".repeat(8),episodes,List.of(),"TV Anime","2025","Finalizado");TvRowsView view=new TvRowsView(activity);view.setBackgroundColor(TvUi.BG);view.grid.setPadding(48,48,48,48);new Store(activity).progress("test/episode/1",5000,20000);call("renderDetail",new Class<?>[]{LinearLayout.class,Detail.class,int.class},view.model,detail,(Integer)field("requestGeneration"));LinearLayout hero=heroOf(view.model.items.get(0));LinearLayout info=(LinearLayout)hero.getChildAt(1);TextView synopsis=(TextView)info.getChildAt(4);assertEquals(2,synopsis.getMaxLines());((LinearLayout)view.model.items.get(1)).getChildAt(2).performClick();assertEquals("Episodio 13",view.model.items.get(2).getContentDescription());layout(view,1920,1080);Shadows.shadowOf(Looper.getMainLooper()).idle();layout(view,1920,1080);snapshot("capitulos-lista",view);
 
     }
 
@@ -152,12 +153,11 @@ public class RedesignTest {
 
     }
 
-    @Test public void recentEpisodeRequiresChoiceBeforeLaunching()throws Exception{
-
-        call("showDetail",new Class<?>[]{Anime.class,String.class},new Anime("Prueba","test/choice",""),"test/choice/2");settle();android.app.AlertDialog dialog=(android.app.AlertDialog)org.robolectric.shadows.ShadowDialog.getLatestDialog();assertNotNull(dialog);assertTrue(dialog.isShowing());assertEquals("Cerrar",dialog.getButton(android.app.AlertDialog.BUTTON_NEGATIVE).getText().toString());assertNull(Shadows.shadowOf(activity).getNextStartedActivity());dialog.getButton(android.app.AlertDialog.BUTTON_NEGATIVE).performClick();Shadows.shadowOf(Looper.getMainLooper()).idle();assertFalse(dialog.isShowing());assertNull(Shadows.shadowOf(activity).getNextStartedActivity());
-
-        call("confirmRecentEpisode",new Class<?>[]{Detail.class,int.class},new Detail(new Anime("Prueba","test/choice",""),"",List.of(new Episode("Episodio 1","test/choice/1"),new Episode("Episodio 2","test/choice/2"))),1);dialog=(android.app.AlertDialog)org.robolectric.shadows.ShadowDialog.getLatestDialog();dialog.getButton(android.app.AlertDialog.BUTTON_POSITIVE).performClick();Shadows.shadowOf(Looper.getMainLooper()).idle();assertEquals(1,Shadows.shadowOf(activity).getNextStartedActivity().getIntExtra("index",-1));
-
+    @Test public void recentEpisodeOpensDetailDirectlyWithoutPopup()throws Exception{
+        call("showDetail",new Class<?>[]{Anime.class,String.class},new Anime("Prueba","test/choice",""),"test/choice/2");settle();
+        assertNull("No popup should ask to play the latest episode",org.robolectric.shadows.ShadowDialog.getLatestDialog());
+        assertNull(Shadows.shadowOf(activity).getNextStartedActivity());
+        assertNotNull(field("detailView"));
     }
 
     @Test public void drawerIsRightAlignedAndLongOptionsRemainScrollable()throws Exception{
@@ -176,7 +176,7 @@ public class RedesignTest {
 
     @Test public void continueWatchingUsesWideCardsAndFavoriteCategoriesRemainAvailable()throws Exception{
 
-        Store store=new Store(activity);Anime anime=new Anime("One Piece","test/one-piece","","Serie","En emisión");store.rememberAnime(anime);store.lastEpisode(anime.url(),"test/episode/40");store.progress("test/episode/40",600000,1200000);call("home",new Class<?>[]{});settle();TvRowsView rows=(TvRowsView)field("catalogView");TvRowsView.Rail rail=(TvRowsView.Rail)rows.model.items.get(2);View card=rail.model.items.get(0);assertTrue(card instanceof TvUi.EpisodeCard);assertEquals(TvUi.dp(activity,245),card.getLayoutParams().width);snapshot("inicio",activity.getWindow().getDecorView());
+        Store store=new Store(activity);Anime anime=new Anime("One Piece","test/one-piece","","Serie","En emisión");store.rememberAnime(anime);store.lastEpisode(anime.url(),"test/episode/40");store.progress("test/episode/40",600000,1200000);call("home",new Class<?>[]{});settle();TvRowsView rows=(TvRowsView)field("catalogView");TvRowsView.Rail rail=(TvRowsView.Rail)rows.model.items.get(2);View card=rail.model.items.get(0);assertTrue(card instanceof TvUi.EpisodeCard);assertEquals(TvUi.dp(activity,300),card.getLayoutParams().width);snapshot("inicio",activity.getWindow().getDecorView());
 
         store.favorite(anime,"Por defecto",true);call("showFavorites",new Class<?>[]{});settle();rows=(TvRowsView)field("catalogView");assertTrue(rows.model.items.get(1) instanceof TvRowsView.Rail);snapshot("favoritos",activity.getWindow().getDecorView());
 

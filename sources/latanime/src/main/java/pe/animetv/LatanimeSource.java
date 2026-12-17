@@ -36,7 +36,7 @@ public final class LatanimeSource implements Source {
     static String type(String category){String c=category.toLowerCase(Locale.ROOT);return c.contains("pel")?"Película":c.contains("ova")?"OVA":c.contains("ona")?"ONA":c.contains("especial")?"Especial":"Serie";}
     private List<Anime> cards(Document d){Map<String,Anime> out=new LinkedHashMap<>();for(Element card:d.select(".series")){
         Element a=card.closest("a[href]");if(a==null||!HttpUrl.get(a.absUrl("href")).encodedPath().startsWith("/anime/"))continue;
-        String title=text(card,"h3");if(title.isBlank())continue;Anime grouped=groupAnime(new Anime(title,a.absUrl("href"),image(card),type(text(card,".seriedetails .opacity-75")),""));out.putIfAbsent(grouped.url(),grouped);
+        String title=text(card,"h3, h2");if(title.isBlank())continue;Anime grouped=groupAnime(new Anime(title,a.absUrl("href"),image(card),type(text(card,".seriedetails .opacity-75")),""));out.putIfAbsent(grouped.url(),grouped);
     }return List.copyOf(out.values());}
     private final TimedCache<List<Anime>> listingCache=new TimedCache<>(16,120000);
     public List<Anime> catalog(String query,int page,Map<String,String> filters)throws Exception {
@@ -156,7 +156,7 @@ public final class LatanimeSource implements Source {
     }
     public List<CalendarEntry> calendar()throws Exception {
         Document d=document(endpoint+"/calendario");List<CalendarEntry> out=new ArrayList<>();String[] days={"lunes","martes","miercoles","jueves","viernes","sabado","domingo"};
-        for(int day=0;day<7;day++)for(Element a:d.select("#"+days[day]+"-tap-pane a[href*=/anime/]"))out.add(new CalendarEntry(new Anime(text(a,"h3"),a.absUrl("href"),image(a)),day+1,text(a,".badge"),1440));
+        for(int day=0;day<7;day++)for(Element a:d.select("#"+days[day]+"-tap-pane a[href*=/anime/]"))out.add(new CalendarEntry(new Anime(text(a,"h3, h2"),a.absUrl("href"),image(a)),day+1,text(a,".badge"),1440));
         Map<String,CalendarEntry> combined=new LinkedHashMap<>();for(CalendarEntry entry:out){Anime anime=groupAnime(entry.anime());combined.putIfAbsent(entry.day()+"|"+anime.url(),new CalendarEntry(anime,entry.day(),entry.label(),entry.sortMinutes()));}return List.copyOf(combined.values());
     }
     static String serverName(String url){HttpUrl u=HttpUrl.parse(url);if(u==null||!u.isHttps())return "";String h=u.host();return switch(h){

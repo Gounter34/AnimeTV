@@ -1,0 +1,156 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>AnimeTV · Mockup Catálogo 1920×1080</title>
+<link rel="stylesheet" href="mockup.css">
+<style>
+  .searchbar{display:flex;align-items:center;gap:10px;margin-bottom:22px}
+  .search{flex:1;height:56px;border-radius:28px;display:flex;align-items:center;gap:14px;padding:0 22px;background:#121925;border:1px solid rgba(255,255,255,.10);box-shadow:inset 0 1px 0 rgba(255,255,255,.04)}
+  .search .ic{display:grid;place-items:center;color:#7F8EA3}.search .ic svg{width:24px;height:24px}
+  .search span{font-size:19px;color:#7F8EA3}
+  .iconbtn{position:relative;width:56px;height:56px;flex:none;border-radius:50%;display:grid;place-items:center;color:#C7D4E5;background:rgba(18,25,37,.86);border:1px solid rgba(255,255,255,.10)}
+  .iconbtn svg{width:24px;height:24px}
+  .iconbtn.focus{color:#fff;border-color:var(--ring);box-shadow:0 0 0 2.5px var(--ring),0 0 0 6px rgba(46,139,255,.18),0 10px 24px rgba(0,0,0,.4);background:rgba(38,52,69,.95)}
+  .iconbtn .count{position:absolute;top:-3px;right:-3px;min-width:21px;height:21px;padding:0 5px;border-radius:11px;background:linear-gradient(135deg,#49A6FF,#1E6BF0);border:2px solid #0B0F17;font-size:11px;font-weight:800;color:#fff;display:grid;place-items:center}
+
+  .activefilters{display:flex;align-items:center;gap:10px;margin-top:16px}
+  .fchip{display:inline-flex;align-items:center;gap:8px;height:34px;padding:0 12px 0 14px;border-radius:17px;font-size:13.5px;font-weight:700;color:#CDEBFF;background:rgba(46,139,255,.16);border:1px solid rgba(102,204,255,.32)}
+  .fchip svg{width:13px;height:13px;opacity:.85}
+  .clear{font-size:13.5px;font-weight:700;color:#8A99AE;margin-left:6px;display:inline-flex;align-items:center;gap:7px}
+  .clear svg{width:14px;height:14px}
+
+  .grid{display:grid;grid-template-columns:repeat(6,1fr);gap:22px 20px;margin-top:4px;padding:16px 12px 14px;margin-left:-12px;margin-right:-12px}
+  .grid .poster{width:100%;height:340px}
+
+  .pager{margin-top:auto;display:flex;align-items:center;justify-content:center;gap:18px;padding-bottom:12px}
+  .pager .label{font-size:14px;color:#8A99AE;font-weight:600}
+  .pager .label b{color:#DCE7F5}
+</style>
+</head>
+<body>
+<div class="stage">
+  <div class="ambient">
+    <div class="art" style="background-image:url('https://s4.anilist.co/file/anilistcdn/media/anime/banner/195604-lQpCzTziSA17.jpg')"></div>
+    <div class="scrim"></div><div class="fade"></div><div class="grain"></div>
+  </div>
+
+  <aside class="rail">
+    <div class="brand">
+      <div class="mark"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8.5 5.6 4.8A1.6 1.6 0 0 1 8.5 4l1 1.3h5L15.5 4a1.6 1.6 0 0 1 2.9.8L20 8.5"/><rect x="3" y="8.5" width="18" height="11" rx="3"/><path d="M8.3 12v3M6.8 13.5h3"/><circle cx="15.5" cy="13" r=".9" fill="currentColor"/><circle cx="17.6" cy="14.6" r=".9" fill="currentColor"/></svg></div>
+      <div class="word">Anime<span>TV</span></div>
+    </div>
+    <div class="nav"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V20a1 1 0 0 0 1 1h4v-6h4v6h4a1 1 0 0 0 1-1V9.5"/></svg></span><span>Inicio</span></div>
+    <div class="nav active"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7.5" height="7.5" rx="1.8"/><rect x="13.5" y="3" width="7.5" height="7.5" rx="1.8"/><rect x="3" y="13.5" width="7.5" height="7.5" rx="1.8"/><rect x="13.5" y="13.5" width="7.5" height="7.5" rx="1.8"/></svg></span><span>Catálogo</span></div>
+    <div class="nav"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M8 3v4M16 3v4M3 10h18"/></svg></span><span>Calendario</span></div>
+    <div class="nav"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20.5s-7.5-4.6-7.5-10.2A4.3 4.3 0 0 1 12 7.6a4.3 4.3 0 0 1 7.5 2.7c0 5.6-7.5 10.2-7.5 10.2Z"/></svg></span><span>Favoritos</span></div>
+    <div class="nav"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3.2"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.9l.1.1a2 2 0 1 1-2.9 2.9l-.1-.1a1.7 1.7 0 0 0-1.9-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.6 1.7 1.7 0 0 0-1.9.3l-.1.1a2 2 0 1 1-2.9-2.9l.1-.1a1.7 1.7 0 0 0 .3-1.9 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.6-1.1 1.7 1.7 0 0 0-.3-1.9l-.1-.1a2 2 0 1 1 2.9-2.9l.1.1a1.7 1.7 0 0 0 1.9.3H9.3a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.9-.3l.1-.1a2 2 0 1 1 2.9 2.9l-.1.1a1.7 1.7 0 0 0-.3 1.9v.1a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1Z"/></svg></span><span>Ajustes</span></div>
+    <div class="spacer"></div>
+    <div class="version"><span>Beta</span><b>v0.32.0</b></div>
+  </aside>
+
+  <main class="main">
+    <div class="searchbar">
+      <div class="search"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m15.5 15.5 5 5"/></svg></span><span>Buscar anime…</span></div>
+      <div class="iconbtn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m15.5 15.5 5 5"/></svg></div>
+      <div class="iconbtn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21"/></svg></div>
+      <div class="iconbtn focus"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M4 6h16M7 12h10M10 18h4"/></svg><span class="count">2</span></div>
+    </div>
+
+    <div class="topbar">
+      <div>
+        <h1><span class="dot"></span>Encuentra tu <em>próximo</em> anime</h1>
+        <div class="sub">Página 1 · 2 filtros activos</div>
+        <div class="activefilters">
+          <span class="fchip">En emisión <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg></span>
+          <span class="fchip">Acción <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg></span>
+          <span class="clear"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M9 7V4.5h6V7M6.5 7l1 12.5h9l1-12.5"/></svg>Limpiar filtros</span>
+        </div>
+      </div>
+      <div class="side-chip">
+        <div class="logo">AV1</div>
+        <div class="txt"><small>FUENTE ACTIVA</small><b>AnimeAV1</b></div>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>
+      </div>
+    </div>
+
+    <section class="grid">
+      <article class="poster focus">
+        <img src="https://s4.anilist.co/file/anilistcdn/media/anime/cover/large/bx212888-NhyvqPt5aIuJ.jpg" alt="">
+        <div class="shade"></div><div class="badges"><span class="badge on">En emisión</span><span class="badge">Serie</span></div>
+        <div class="info"><div class="t">Tempal: Item no Chikara</div></div>
+      </article>
+      <article class="poster">
+        <img src="https://s4.anilist.co/file/anilistcdn/media/anime/cover/large/bx211778-0MXK5HqVFBYH.jpg" alt="">
+        <div class="shade"></div><div class="badges"><span class="badge on">En emisión</span><span class="badge">Serie</span></div>
+        <div class="info"><div class="t">Sekai Saikyou no Majo, Hajimemashita</div></div>
+      </article>
+      <article class="poster">
+        <img src="https://s4.anilist.co/file/anilistcdn/media/anime/cover/large/bx159042-GGFwlDskc5vR.png" alt="">
+        <div class="shade"></div><div class="badges"><span class="badge on">En emisión</span><span class="badge">Serie</span></div>
+        <div class="info"><div class="t">Tensei Shitara Ken Deshita 2nd Season</div></div>
+      </article>
+      <article class="poster">
+        <img src="https://s4.anilist.co/file/anilistcdn/media/anime/cover/large/bx172192-W7P5xEUaxF3y.jpg" alt="">
+        <div class="shade"></div><div class="badges"><span class="badge on">En emisión</span><span class="badge">Serie</span></div>
+        <div class="info"><div class="t">Kikansha no Mahou wa Tokubetsu desu 2nd Season</div></div>
+      </article>
+      <article class="poster">
+        <img src="https://s4.anilist.co/file/anilistcdn/media/anime/cover/medium/b207329-6VPeZIDfF4Sr.png" alt="">
+        <div class="shade"></div><div class="badges"><span class="badge on">En emisión</span><span class="badge">Serie</span></div>
+        <div class="info"><div class="t">Tsuihou Sareta Cheat Fuyo Majutsushi</div></div>
+      </article>
+      <article class="poster">
+        <img src="https://s4.anilist.co/file/anilistcdn/media/anime/cover/large/bx21-ELSYx3yMPcKM.jpg" alt="">
+        <div class="shade"></div><div class="badges"><span class="badge on">En emisión</span><span class="badge">Serie</span></div>
+        <div class="info"><div class="t">One Piece</div></div>
+      </article>
+      <article class="poster">
+        <img src="https://s4.anilist.co/file/anilistcdn/media/anime/cover/large/bx195516-MJpUZlOberqH.jpg" alt="">
+        <div class="shade"></div><div class="badges"><span class="badge on">En emisión</span><span class="badge">Serie</span></div>
+        <div class="info"><div class="t">Kusuriya no Hitorigoto 3rd Season</div></div>
+      </article>
+      <article class="poster">
+        <img src="https://s4.anilist.co/file/anilistcdn/media/anime/cover/large/bx195604-tSZcfKbVqSEG.jpg" alt="">
+        <div class="shade"></div><div class="badges"><span class="badge soon">Estreno</span><span class="badge">Serie</span></div>
+        <div class="info"><div class="t">Black Clover 2nd Season</div></div>
+      </article>
+      <article class="poster">
+        <img src="https://s4.anilist.co/file/anilistcdn/media/anime/cover/large/bx176314-lpvca6vjmkeO.jpg" alt="">
+        <div class="shade"></div><div class="badges"><span class="badge on">En emisión</span><span class="badge">Serie</span></div>
+        <div class="info"><div class="t">Sasaki to Pii-chan Season 2</div></div>
+      </article>
+      <article class="poster">
+        <img src="https://s4.anilist.co/file/anilistcdn/media/anime/cover/large/bx269-d2GmRkJbMopq.png" alt="">
+        <div class="shade"></div><div class="badges"><span class="badge end">Finalizado</span><span class="badge">Serie</span></div>
+        <div class="info"><div class="t">Bleach</div></div>
+      </article>
+      <article class="poster">
+        <img src="https://s4.anilist.co/file/anilistcdn/media/anime/cover/large/bx213457-gN5p1GZjK3zi.jpg" alt="">
+        <div class="shade"></div><div class="badges"><span class="badge end">Finalizado</span><span class="badge">Serie</span></div>
+        <div class="info"><div class="t">Fool Night</div></div>
+      </article>
+      <article class="poster">
+        <img src="https://s4.anilist.co/file/anilistcdn/media/anime/cover/large/bx97940-fyh8o7gNbha0.png" alt="">
+        <div class="shade"></div><div class="badges"><span class="badge end">Finalizado</span><span class="badge">Serie</span></div>
+        <div class="info"><div class="t">Black Clover</div></div>
+      </article>
+    </section>
+
+    <div class="pager">
+      <span class="pill ghost">‹ Anterior</span>
+      <span class="label">Página <b>1</b> de 24</span>
+      <span class="pill">Siguiente ›</span>
+    </div>
+
+    <footer class="hint">
+      <span class="key"><kbd>OK</kbd> Abrir</span><span class="sep"></span>
+      <span class="key"><kbd>←</kbd><kbd>→</kbd><kbd>↑</kbd><kbd>↓</kbd> Navegar</span><span class="sep"></span>
+      <span class="key"><kbd>Arriba</kbd> Buscar / filtros</span><span class="sep"></span>
+      <span class="key"><kbd>Atrás</kbd> Página anterior</span>
+      <span class="right">AnimeTV · Catálogo</span>
+    </footer>
+  </main>
+</div>
+</body>
+</html>

@@ -16,8 +16,10 @@ import static pe.animetv.Models.*;
  * Its machine challenge runs off the UI thread with strict time/iteration limits. */
 final class ByseStreams {
     static final String UA="Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/145.0.0.0 Safari/537.36";
+    /** Embed URLs often end with a slash; OkHttp then reports an empty trailing path segment. */
+    static String videoId(HttpUrl page)throws IOException{List<String> segments=page.pathSegments();for(int n=segments.size()-1;n>=0;n--)if(!segments.get(n).isBlank())return segments.get(n);throw new IOException("Byse: enlace sin identificador de video");}
     static Stream resolve(String url,String episode) throws Exception {
-        HttpUrl page=HttpUrl.get(url);String id=page.pathSegments().get(page.pathSegments().size()-1);
+        HttpUrl page=HttpUrl.get(url);String id=videoId(page);
         String original="https://"+page.host();
         JSONObject details=request(original+"/api/videos/"+id+"/embed/details",null,new Headers.Builder().add("User-Agent",UA).build());
         HttpUrl embed=HttpUrl.get(details.getString("embed_frame_url"));if(!embed.isHttps())throw new IOException("Byse: enlace inseguro");String origin="https://"+embed.host();
@@ -45,7 +47,7 @@ final class ByseStreams {
     private static JSONObject request(String url,JSONObject body,Headers headers)throws Exception{
         if(Thread.currentThread().isInterrupted())throw new java.io.InterruptedIOException("Byse: conexión cancelada");
         Request.Builder r=new Request.Builder().url(url).headers(headers);if(body!=null)r.post(RequestBody.create(body.toString(),MediaType.get("application/json")));
-        try(Response response=SourceNetwork.HTTP.newCall(r.build()).execute()){if(!response.isSuccessful()||response.body()==null)throw new IOException("Byse: HTTP "+response.code());return new JSONObject(response.body().string());}
+        try(Response response=SourceNetwork.HTTP.newCall(r.build()).execute()){if(!response.isSuccessful()||response.body()==null)throw new IOException("Byse: HTTP "+response.code()+" ("+response.request().url().encodedPath()+")");return new JSONObject(response.body().string());}
     }
     private static byte[] coordinate(byte[] value){byte[] out=new byte[32];int count=Math.min(32,value.length);System.arraycopy(value,value.length-count,out,32-count,count);return out;}
     private static String b64(byte[] value){return Base64.getUrlEncoder().withoutPadding().encodeToString(value);}

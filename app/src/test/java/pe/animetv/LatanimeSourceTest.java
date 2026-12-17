@@ -55,4 +55,15 @@ public class LatanimeSourceTest {
         server.enqueue(new okhttp3.mockwebserver.MockResponse().setBody(html));Detail d=source.metadata(anime);
         assertEquals("Estreno",d.status());assertTrue(d.episodes().isEmpty());assertTrue(d.anime().url().contains("animetvAudio=all"));assertSame(d,source.metadata(anime));assertEquals(2,server.getRequestCount());
     }
+    @Test public void catalogReadsCurrentH2CardHeadingsAndStillSupportsLegacyH3()throws Exception {
+        String base=server.url("/").toString().replaceAll("/$","");
+        String html="<div class='row'>"
+            +"<a href='"+base+"/anime/heidi'><div class='series'><div class='serieimg'><img data-src='"+base+"/thumbs/imagen/heidi.webp'></div><div class='seriedetails'><h2 class='my-1'>Heidi</h2><div><span class='opacity-75'>Pelicula Castellano</span></div></div></div></a>"
+            +"<a href='"+base+"/anime/legacy'><div class='series'><div class='serieimg'><img data-src='"+base+"/thumbs/imagen/legacy.webp'></div><div class='seriedetails'><h3>Legacy</h3><div><span class='opacity-75'>Anime</span></div></div></div></a>"
+            +"</div>";
+        server.enqueue(new MockResponse().setBody(html));
+        List<Anime> items=source.catalog("",1,Map.of());
+        assertEquals(2,items.size());assertEquals("Heidi",items.get(0).title());assertEquals("Legacy",items.get(1).title());
+        assertTrue(items.get(0).image().contains("/thumbs/imagen/heidi.webp"));
+    }
 }

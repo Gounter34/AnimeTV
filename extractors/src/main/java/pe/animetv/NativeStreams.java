@@ -63,8 +63,14 @@ final class NativeStreams {
         for(var script:document.select("script")){String direct=mp4uploadUrl(PackedScript.decode(script.data()));if(!direct.isBlank())return new Stream(direct,url,"video/mp4");}
         throw new IOException("YourUpload: no hay un archivo de video disponible");
     }
+    /** Current MP4Upload player markup exposes the file in a video tag; older embeds use packed scripts. */
+    static String videoTagUrl(Document document) {
+        for(org.jsoup.nodes.Element video:document.select("video[src], video source[src]")){String value=video.attr("src").trim();if(value.startsWith("https://"))return value;}
+        return "";
+    }
     static Stream mp4upload(String url,String episode) throws Exception {
         Document document=org.jsoup.Jsoup.parse(get(url,episode),url);
+        String markup=videoTagUrl(document);if(!markup.isBlank())return new Stream(markup,url,"video/mp4");
         for(var script:document.select("script")) { String direct=mp4uploadUrl(PackedScript.decode(script.data()));if(!direct.isBlank())return new Stream(direct,url,"video/mp4"); }
         throw new IOException("MP4Upload: no hay un enlace de video disponible");
     }

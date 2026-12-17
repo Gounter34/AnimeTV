@@ -35,11 +35,12 @@ public class PlayerActivity extends Activity {
     private String episodeLanguage="";
     private SeekBar seek;
     private FrameLayout root;
+    private String lastActionTag;
     private ArrayList<String> episodes,names;
     private int index,generation=0;
     private final SeekBurst seekBurst=new SeekBurst();
     private long requestedPosition=0,startedAt;
-    private boolean suggested=false,firstFrame=false,controlsVisible=false,foreground=true;
+    private boolean suggested=false,firstFrame=false,controlsVisible=false,foreground=true,leftContinue=false,progressSavedOnce=false;private long lastProgressSave;
     private Server activeServer;
     private Server returningServer;
     private Stream activeStream;
@@ -50,6 +51,7 @@ public class PlayerActivity extends Activity {
     private final Set<Server> retriedServers=new HashSet<>();
     private boolean selectedVideo=false; private String lastFailure="";
     private final Runnable timeout=()-> { if(foreground && player!=null && player.getPlayWhenReady()) failed((activeServer==null?"El servidor":activeServer.name())+": se agotó el tiempo de carga del video."); };
+    private final Runnable rebuffering=()-> { if(player!=null && foreground && player.getPlaybackState()==Player.STATE_BUFFERING) { notice("Cargando…"); store.diagnostic("Recarga en posición="+player.getCurrentPosition()); } };
     private final Runnable videoTimeout=()-> {
         if(player!=null && foreground && PlaybackHealth.awaitingVideo(firstFrame,!player.getPlayWhenReady(),true)) {
             store.diagnostic("Sin fotograma. videoSeleccionado="+selectedVideo+" estado="+player.getPlaybackState());
@@ -60,7 +62,12 @@ public class PlayerActivity extends Activity {
         @Override public void run() {
             if(player!=null) {
                 long duration=player.getDuration(),position=player.getCurrentPosition();
-                if(firstFrame && !player.getCurrentTimeline().isEmpty()) store.progress(episodes.get(index),position,duration);
+                if(firstFrame && !player.getCurrentTimeline().isEmpty()) {
+                    boolean boundary=duration>0&&position>=duration*0.95;long nowElapsed=SystemClock.elapsedRealtime();
+                    if(!progressSavedOnce||boundary||nowElapsed-lastProgressSave>=5000L){store.progress(episodes.get(index),position,duration);progressSavedOnce=true;lastProgressSave=nowElapsed;}
+                    if(boundary){ if(!leftContinue){leftContinue=true;store.removeContinueWatching(animeUrl());} }
+                    else if(leftContinue&&duration>0&&position<duration*0.5){leftContinue=false;store.rememberAnime(new Anime(animeTitle(),animeUrl(),""));}
+                }
                 updateTimeline();
             }
             main.postDelayed(this,1000);
@@ -74,7 +81,7 @@ public class PlayerActivity extends Activity {
         getWindow().getDecorView().setSystemUiVisibility(View.SYSTEM_UI_FLAG_FULLSCREEN|View.SYSTEM_UI_FLAG_HIDE_NAVIGATION|View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY);
         root=new FrameLayout(this); root.setBackgroundColor(Color.BLACK); root.setFocusable(true); setContentView(root);
         surface=(PlayerView)getLayoutInflater().inflate(store.textureSurface()?R.layout.video_texture:R.layout.video_surface,root,false);
-        surface.setUseController(false); surface.setShutterBackgroundColor(Color.TRANSPARENT); surface.setFocusable(false); surface.setDescendantFocusability(android.view.ViewGroup.FOCUS_BLOCK_DESCENDANTS); root.addView(surface,new FrameLayout.LayoutParams(-1,-1));
+        surface.setUseController(false); surface.setShutterBackgroundColor(Color.TRANSPARENT); surface.setFocusable(false); surface.setDescendantFocusability(android.view.ViewGroup.FOCUS_BLOCK_DESCENDANTS); surface.setResizeMode(store.resizeMode()); root.addView(surface,new FrameLayout.LayoutParams(-1,-1));
         store.diagnostic("Inicio Android="+Build.VERSION.SDK_INT+" salida="+(store.textureSurface()?"TextureView":"SurfaceView"));
         status=new TextView(this); status.setTextColor(Color.WHITE); status.setTextSize(19); status.setPadding(24,16,24,16); status.setBackgroundColor(0xB0101524); status.setMaxLines(3); FrameLayout.LayoutParams notice=new FrameLayout.LayoutParams(-1,-2,Gravity.TOP|Gravity.CENTER_HORIZONTAL); notice.topMargin=dp(27); notice.leftMargin=dp(48); notice.rightMargin=dp(48); root.addView(status,notice);
         controls=new LinearLayout(this); controls.setOrientation(LinearLayout.VERTICAL); controls.setPadding(dp(32),dp(8),dp(32),dp(12)); controls.setBackground(new android.graphics.drawable.GradientDrawable(android.graphics.drawable.GradientDrawable.Orientation.TOP_BOTTOM,new int[]{0x00000000,0xE6000000})); FrameLayout.LayoutParams panel=new FrameLayout.LayoutParams(-1,-2,Gravity.BOTTOM); root.addView(controls,panel);
@@ -87,7 +94,7 @@ public class PlayerActivity extends Activity {
             public void onStopTrackingTouch(SeekBar s) {}
             public void onProgressChanged(SeekBar s,int value,boolean user) { if(user && player!=null && player.getDuration()>0 && player.isCurrentMediaItemSeekable()) player.seekTo(player.getDuration()*value/1000); }
         });
-        actions=new LinearLayout(this); actions.setGravity(Gravity.CENTER); controls.addView(actions,new LinearLayout.LayoutParams(-1,-2)); actionHint=TvUi.text(this,"",13,TvUi.MUTED); actionHint.setGravity(Gravity.CENTER); actionHint.setVisibility(View.GONE);controls.addView(actionHint); showControls(false);
+        actions=new LinearLayout(this); actions.setGravity(Gravity.CENTER); controls.addView(actions,new LinearLayout.LayoutParams(-1,-2)); root.getViewTreeObserver().addOnGlobalFocusChangeListener((previous,now)->{ if(now!=null&&actions!=null&&now.getTag() instanceof String&&inside(actions,now))lastActionTag=String.valueOf(now.getTag()); }); actionHint=TvUi.text(this,"",13,TvUi.MUTED); actionHint.setGravity(Gravity.CENTER); actionHint.setVisibility(View.GONE);controls.addView(actionHint); showControls(false);
         requestedPosition=store.position(episodes.get(index)); rebuildActions(); loadEpisode(); main.post(ticker);
     }
     private void updateEpisodeHeading(){
@@ -97,7 +104,7 @@ public class PlayerActivity extends Activity {
     private void loadEpisode() {
         cancelExtraction();
         updateEpisodeHeading();
-        int token=++generation; startedAt=SystemClock.elapsedRealtime(); suggested=false; lastFailure=""; attempted.clear();retriedServers.clear(); activeServer=null; activeStream=null; servers=List.of(); firstFrame=false;
+        int token=++generation; startedAt=SystemClock.elapsedRealtime(); suggested=false; lastFailure=""; attempted.clear();retriedServers.clear(); activeServer=null; activeStream=null; servers=List.of(); firstFrame=false; leftContinue=false; progressSavedOnce=false; lastProgressSave=0;
         releasePlayer(); notice("Buscando servidores…");
         Episode episode=new Episode(names.get(index),episodes.get(index));
         extractionTask=io.submit(()-> { try { List<Server> result=source.servers(episode);
@@ -166,10 +173,10 @@ public class PlayerActivity extends Activity {
             @Override public void onPlayerError(PlaybackException e) { if(!active())return; store.diagnostic("Error="+e.getErrorCodeName()); main.post(()-> { if(active())failed("Error de reproducción: "+e.getErrorCodeName(),PlaybackRecovery.refreshFor(e.errorCode)); }); }
             @Override public void onPlaybackStateChanged(int state) {
                 if(!active())return;
-                main.removeCallbacks(timeout);
-                if(state==Player.STATE_BUFFERING && player!=null && player.getPlayWhenReady()) main.postDelayed(timeout,firstFrame?25000:startupTimeout());
+                main.removeCallbacks(timeout); main.removeCallbacks(rebuffering);
+                if(state==Player.STATE_BUFFERING && player!=null && player.getPlayWhenReady()) { main.postDelayed(timeout,firstFrame?25000:startupTimeout()); if(firstFrame)main.postDelayed(rebuffering,700); }
                 if(state==Player.STATE_READY) { if(!firstFrame)notice("Preparando imagen…"); else hideNoticeLater(); }
-                if(state==Player.STATE_ENDED) { store.progress(episodes.get(index),player.getDuration(),player.getDuration()); suggestNext(); }
+                if(state==Player.STATE_ENDED) { long total=player.getDuration();store.progress(episodes.get(index),total,total);leftContinue=true;store.removeContinueWatching(animeUrl()); suggestNext(); }
             }
             @Override public void onTracksChanged(Tracks tracks) {
                 if(!active())return; boolean hasVideo=false,supported=false; selectedVideo=false;
@@ -207,26 +214,29 @@ public class PlayerActivity extends Activity {
     }
     private void rememberPosition() { if(player!=null && firstFrame && !player.getCurrentTimeline().isEmpty()) { requestedPosition=player.getCurrentPosition(); store.progress(episodes.get(index),requestedPosition,player.getDuration()); } }
     private void rebuildActions() {
-        Object tag=getCurrentFocus()==null?null:getCurrentFocus().getTag();actions.removeAllViews();
+        Object tag=getCurrentFocus()==null?null:getCurrentFocus().getTag();if(tag!=null)lastActionTag=String.valueOf(tag);actions.removeAllViews();
         View spacer=new View(this);actions.addView(spacer,new LinearLayout.LayoutParams(0,1,1));
         add("Retroceder "+store.seconds("backward")+" segundos","rewind",()->jump(-store.seconds("backward"),false));
         playButton=add("Pausar / Reanudar",player!=null&&player.getPlayWhenReady()?"pause":"play",this::toggle);playButton.getLayoutParams().width=dp(60);playButton.getLayoutParams().height=dp(60);
-        add("Adelantar "+store.seconds("forward")+" segundos","forward",()->jump(store.seconds("forward"),false));
+        add("Adelantar "+store.seconds("forward")+" segundos","forward",()->jump(store.seconds("forward"),true));
         LinearLayout tools=new LinearLayout(this);tools.setGravity(Gravity.RIGHT|Gravity.CENTER_VERTICAL);actions.addView(tools,new LinearLayout.LayoutParams(0,-2,1));
-        LinearLayout song=TvUi.button(this,"+"+store.seconds("opening")+" seg",null,()->jump(store.seconds("opening"),false));song.setContentDescription("Saltar canción, +"+store.seconds("opening")+" segundos");tools.addView(song);song.setTag("song");
+        LinearLayout song=TvUi.button(this,"+"+store.seconds("opening")+" seg",null,()->jump(store.seconds("opening"),true));song.setContentDescription("Saltar canción, +"+store.seconds("opening")+" segundos");tools.addView(song);song.setTag("song");
         LinearLayout episodesButton=TvUi.button(this,"Episodios",null,this::chooseEpisode);LinearLayout.LayoutParams gap=new LinearLayout.LayoutParams(-2,-2);gap.leftMargin=dp(10);tools.addView(episodesButton,gap);episodesButton.setTag("Episodios");
-        LinearLayout speedButton=add("Velocidad · "+store.speed()+"×","speed",this::chooseSpeed);actions.removeView(speedButton);tools.addView(speedButton);
+        LinearLayout speedButton=add("Velocidad · "+store.speed()+"×","speed",this::chooseSpeed);speedButton.setTag("speed");actions.removeView(speedButton);tools.addView(speedButton);
         LinearLayout settingsButton=add("Calidad y opciones","settings",this::playerOptions);actions.removeView(settingsButton);tools.addView(settingsButton);
-        if(controlsVisible){View restore=tag==null?null:actions.findViewWithTag(tag);if(restore!=null&&restore.isFocusable())restore.requestFocus();else playButton.requestFocus();}
+        if(controlsVisible)restoreActionFocus();
     }
+    private static boolean inside(ViewGroup parent,View child){ for(View v=child;v!=null;v=v.getParent() instanceof View?(View)v.getParent():null)if(v==parent)return true; return false; }
+    private void restoreActionFocus(){ if(!controlsVisible||actions==null||(seek!=null&&seek.hasFocus()))return; View restore=lastActionTag==null?null:actions.findViewWithTag(lastActionTag); if(restore==null||!restore.isFocusable())restore=playButton; if(restore!=null)restore.requestFocus(); }
     private void chooseEpisode(){new AlertDialog.Builder(this).setTitle("Episodios").setSingleChoiceItems(names.toArray(new String[0]),index,(dialog,n)->{dialog.dismiss();if(n!=index){if(store.position(episodes.get(n))>0)new AlertDialog.Builder(this).setTitle("Continuar episodio").setPositiveButton("Reanudar",(d,w)->changeEpisode(n)).setNegativeButton("Empezar de cero",(d,w)->{store.position(episodes.get(n),0);changeEpisode(n);}).setNeutralButton("Cancelar",null).show();else changeEpisode(n);}}).show();}
     private void chooseSpeed(){float[] speeds={.25f,.5f,.75f,1f,1.25f,1.5f,1.75f,2f};String[] labels=new String[speeds.length];int selected=3;for(int n=0;n<speeds.length;n++){labels[n]=speeds[n]==1?"Normal · 1×":speeds[n]+"×";if(speeds[n]==store.speed())selected=n;}new AlertDialog.Builder(this).setTitle("Velocidad de reproducción").setSingleChoiceItems(labels,selected,(dialog,n)->{store.speed(speeds[n]);if(player!=null)player.setPlaybackSpeed(speeds[n]);dialog.dismiss();rebuildActions();showControls(true);}).show();}
+    private void chooseResize(){int current=VideoResize.indexOf(store.resizeMode());new AlertDialog.Builder(this).setTitle("Modo de imagen").setSingleChoiceItems(VideoResize.LABELS,current,(dialog,n)->{int mode=VideoResize.MODES[n];store.resizeMode(mode);if(surface!=null)surface.setResizeMode(mode);dialog.dismiss();notice("Imagen: "+VideoResize.label(mode));hideNoticeLater();rebuildActions();showControls(true);}).show();}
     private void playerOptions() {
         List<String> labels=new ArrayList<>();List<Runnable> commands=new ArrayList<>();
         labels.add("Servidor · "+(activeServer==null?"Elegir":activeServer.name()));commands.add(this::chooseServer);
         if(player!=null)for(int type:new int[]{C.TRACK_TYPE_VIDEO,C.TRACK_TYPE_AUDIO,C.TRACK_TYPE_TEXT}){int count=0,height=0;for(Tracks.Group g:player.getCurrentTracks().getGroups())if(g.getType()==type)for(int n=0;n<g.length;n++)if(g.isTrackSupported(n)){count++;if(g.isTrackSelected(n))height=g.getTrackFormat(n).height;}
             if(type==C.TRACK_TYPE_VIDEO)count=VideoQualities.from(player.getCurrentTracks()).size();if(count>0&&(type==C.TRACK_TYPE_VIDEO||count>1||type==C.TRACK_TYPE_TEXT)){final int trackType=type;String name=type==C.TRACK_TYPE_VIDEO?"Calidad":type==C.TRACK_TYPE_AUDIO?"Audio":"Subtítulos";labels.add(name+(type==C.TRACK_TYPE_VIDEO&&height>0?" · "+height+"p":"")+(type==C.TRACK_TYPE_VIDEO&&count==1?" · única disponible":""));commands.add(()->chooseTrack(trackType,name));}}
-        labels.add("Reintentar reproducción");commands.add(()->{rememberPosition();loadEpisode();});labels.add("Cerrar controles");commands.add(()->showControls(false));
+        labels.add("Imagen · "+VideoResize.label(store.resizeMode()));commands.add(this::chooseResize);labels.add("Reintentar reproducción");commands.add(()->{rememberPosition();loadEpisode();});labels.add("Cerrar controles");commands.add(()->showControls(false));
         LinearLayout body=new LinearLayout(this);body.setOrientation(LinearLayout.VERTICAL);android.app.Dialog drawer=TvUi.dialog(this,"Reproducción",body,true);for(int n=0;n<labels.size();n++){final int chosen=n;String label=labels.get(n);int split=label.indexOf(" · ");body.addView(TvUi.setting(this,split<0?label:label.substring(0,split),split<0?"":label.substring(split+3),()->{drawer.dismiss();commands.get(chosen).run();}));}body.addView(TvUi.button(this,"Volver","close",drawer::dismiss));
     }
     private void chooseTrack(int type,String title) {
@@ -255,38 +265,44 @@ public class PlayerActivity extends Activity {
         new AlertDialog.Builder(this).setTitle("Episodio terminado").setMessage("¿Quieres ver el siguiente episodio?").setNegativeButton("Quedarme aquí",null).setPositiveButton("Ver siguiente",(d,n)->nextEpisode()).show();
     }
     private void nextEpisode() { changeEpisode(index+1); }
-    private void changeEpisode(int target) { if(target<0 || target>=episodes.size())return; rememberPosition(); index=target;store.lastEpisode(getIntent().getStringExtra("animeUrl"),episodes.get(index)); requestedPosition=store.position(episodes.get(index)); showControls(false); loadEpisode(); }
+    private String animeUrl(){return getIntent().getStringExtra("animeUrl");}
+    private String animeTitle(){return getIntent().getStringExtra("title");}
+    private void changeEpisode(int target) { if(target<0 || target>=episodes.size())return; rememberPosition(); index=target;store.lastEpisode(animeUrl(),episodes.get(index));store.rememberAnime(new Anime(animeTitle(),animeUrl(),"")); requestedPosition=store.position(episodes.get(index)); showControls(false); loadEpisode(); }
     private void updateTimeline() { if(player==null||clock==null||seek==null)return;long d=player.getDuration(),p=player.getCurrentPosition();clock.setText(format(p));if(totalClock!=null)totalClock.setText(format(d));if(!seek.isPressed())seek.setProgress(d>0?(int)Math.min(1000,p*1000/d):0); }
     private void scheduleControlsHide(){main.removeCallbacks(hideControls);if(controlsVisible&&foreground&&getWindow().getDecorView().hasWindowFocus())main.postDelayed(hideControls,5000);}
-    @Override public void onWindowFocusChanged(boolean focused){super.onWindowFocusChanged(focused);if(focused)scheduleControlsHide();else main.removeCallbacks(hideControls);}
+    @Override public void onWindowFocusChanged(boolean focused){super.onWindowFocusChanged(focused);if(focused){restoreActionFocus();scheduleControlsHide();}else main.removeCallbacks(hideControls);}
     @Override public void onUserInteraction(){super.onUserInteraction();scheduleControlsHide();}
-    private void showControls(boolean visible) { if(visible)updateTimeline();controlsVisible=visible; controls.setVisibility(visible?View.VISIBLE:View.GONE);episodeNumber.setVisibility(visible?View.VISIBLE:View.GONE);FrameLayout.LayoutParams noticePosition=(FrameLayout.LayoutParams)status.getLayoutParams();noticePosition.topMargin=dp(visible?72:27);status.setLayoutParams(noticePosition);main.removeCallbacks(hideControls);if(visible){scheduleControlsHide();if(playButton!=null)playButton.requestFocus();}else root.requestFocus(); }
+    private void showControls(boolean visible) { if(visible)updateTimeline();controlsVisible=visible; controls.setVisibility(visible?View.VISIBLE:View.GONE);episodeNumber.setVisibility(visible?View.VISIBLE:View.GONE);FrameLayout.LayoutParams noticePosition=(FrameLayout.LayoutParams)status.getLayoutParams();noticePosition.topMargin=dp(visible?72:27);status.setLayoutParams(noticePosition);main.removeCallbacks(hideControls);if(visible){scheduleControlsHide();restoreActionFocus();}else root.requestFocus(); }
     @Override public boolean dispatchKeyEvent(KeyEvent event) {
         if(controlsVisible)scheduleControlsHide();
         if(controlsVisible&&event.getKeyCode()==KeyEvent.KEYCODE_DPAD_UP){
             if(event.getAction()==KeyEvent.ACTION_DOWN&&event.getRepeatCount()==0){if(seek.hasFocus())showControls(false);else seek.requestFocus();}return true;
         }
         if(controlsVisible&&seek.hasFocus()&&event.getKeyCode()==KeyEvent.KEYCODE_DPAD_DOWN){if(event.getAction()==KeyEvent.ACTION_DOWN&&playButton!=null)playButton.requestFocus();return true;}
-        if(controlsVisible&&seek.hasFocus()&&event.getAction()==KeyEvent.ACTION_DOWN&&(event.getKeyCode()==KeyEvent.KEYCODE_DPAD_LEFT||event.getKeyCode()==KeyEvent.KEYCODE_DPAD_RIGHT)){jump((event.getKeyCode()==KeyEvent.KEYCODE_DPAD_RIGHT?1:-1)*store.seconds("timeline"),false);updateTimeline();return true;}
+        if(controlsVisible&&seek.hasFocus()&&event.getAction()==KeyEvent.ACTION_DOWN&&(event.getKeyCode()==KeyEvent.KEYCODE_DPAD_LEFT||event.getKeyCode()==KeyEvent.KEYCODE_DPAD_RIGHT)){boolean ahead=event.getKeyCode()==KeyEvent.KEYCODE_DPAD_RIGHT;jump((ahead?1:-1)*store.seconds("timeline"),ahead);updateTimeline();return true;}
         if(!controlsVisible && event.getAction()==KeyEvent.ACTION_DOWN) {
             int key=event.getKeyCode();
             if(key==KeyEvent.KEYCODE_DPAD_CENTER || key==KeyEvent.KEYCODE_ENTER) { if(event.getRepeatCount()==0)toggle(); return true; }
             if(key==KeyEvent.KEYCODE_DPAD_LEFT) { jump(-store.seconds("backward"),false); return true; }
-            if(key==KeyEvent.KEYCODE_DPAD_RIGHT) { jump(store.seconds("forward"),false); return true; }
+            if(key==KeyEvent.KEYCODE_DPAD_RIGHT) { jump(store.seconds("forward"),true); return true; }
             if(key==KeyEvent.KEYCODE_DPAD_UP) { if(event.getRepeatCount()==0)showControls(true); return true; }
             if(key==KeyEvent.KEYCODE_DPAD_DOWN) return true;
         }
         if(event.getAction()==KeyEvent.ACTION_DOWN && event.getKeyCode()==KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE) { if(event.getRepeatCount()==0)toggle(); return true; }
+        if(event.getAction()==KeyEvent.ACTION_DOWN && (event.getKeyCode()==KeyEvent.KEYCODE_MEDIA_REWIND || event.getKeyCode()==KeyEvent.KEYCODE_MEDIA_FAST_FORWARD)) { boolean ahead=event.getKeyCode()==KeyEvent.KEYCODE_MEDIA_FAST_FORWARD; jump((ahead?1:-1)*store.seconds("forward"),ahead); return true; }
+        if(event.getAction()==KeyEvent.ACTION_DOWN && (event.getKeyCode()==KeyEvent.KEYCODE_MEDIA_NEXT || event.getKeyCode()==KeyEvent.KEYCODE_MEDIA_PREVIOUS)) { if(event.getRepeatCount()==0){boolean ahead=event.getKeyCode()==KeyEvent.KEYCODE_MEDIA_NEXT;int target=index+(ahead?1:-1);if(target>=0 && target<episodes.size())changeEpisode(target);else { notice(ahead?"No hay siguiente episodio.":"No hay episodio anterior."); hideNoticeLater(); }} return true; }
+        if(event.getAction()==KeyEvent.ACTION_DOWN && event.getKeyCode()==KeyEvent.KEYCODE_MEDIA_PLAY) { if(player!=null && !player.getPlayWhenReady() && event.getRepeatCount()==0)toggle(); return true; }
+        if(event.getAction()==KeyEvent.ACTION_DOWN && event.getKeyCode()==KeyEvent.KEYCODE_MEDIA_PAUSE) { if(player!=null && player.getPlayWhenReady() && event.getRepeatCount()==0)toggle(); return true; }
         return super.dispatchKeyEvent(event);
     }
     @Override public void onBackPressed() { if(controlsVisible) showControls(false); else super.onBackPressed(); }
     private int dp(int n) { return TvUi.dp(this,n); }
-    private LinearLayout add(String label,String icon,Runnable action) { LinearLayout b=TvUi.button(this,"",icon,action);android.graphics.drawable.GradientDrawable idleCircle=TvUi.background(this,0x332C3442,0);idleCircle.setCornerRadius(dp(40));b.setBackground(idleCircle);b.setContentDescription(label);b.setTag(label);LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(dp(48),dp(48));p.setMargins(dp(5),dp(4),dp(5),dp(4));actions.addView(b,p);b.setOnFocusChangeListener((v,focused)->{android.graphics.drawable.GradientDrawable circle=TvUi.background(this,focused?0xFF344354:0x332C3442,0);circle.setShape(android.graphics.drawable.GradientDrawable.OVAL);if(focused)circle.setStroke(dp(2),TvUi.ACCENT);v.setBackground(circle);if(focused)actionHint.setText(label);});return b; }
+    private LinearLayout add(String label,String icon,Runnable action) { LinearLayout b=TvUi.button(this,"",icon,action);android.graphics.drawable.GradientDrawable idleCircle=TvUi.background(this,0xE6232D3D,0);idleCircle.setShape(android.graphics.drawable.GradientDrawable.OVAL);idleCircle.setStroke(dp(1),0x40FFFFFF);b.setBackground(idleCircle);b.setContentDescription(label);b.setTag(label);LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(dp(50),dp(50));p.setMargins(dp(7),dp(4),dp(7),dp(4));actions.addView(b,p);b.setOnFocusChangeListener((v,focused)->{android.graphics.drawable.GradientDrawable circle=TvUi.background(this,focused?0xFF34465C:0xE6232D3D,0);circle.setShape(android.graphics.drawable.GradientDrawable.OVAL);circle.setStroke(dp(focused?2:1),focused?TvUi.ACCENT2:0x40FFFFFF);v.setBackground(circle);if(focused)actionHint.setText(label);});return b; }
     private void notice(String message) { main.removeCallbacks(hideNotice); status.setText(message); status.setVisibility(View.VISIBLE); }
     private final Runnable hideNotice=()->status.setVisibility(View.GONE);
     private void hideNoticeLater() { main.removeCallbacks(hideNotice); main.postDelayed(hideNotice,1800); }
     private String format(long ms) { if(ms<0)return "--:--"; long sec=ms/1000; return String.format(Locale.ROOT,"%d:%02d",sec/60,sec%60); }
-    private void releasePlayer() { seekBurst.reset(); main.removeCallbacks(timeout); main.removeCallbacks(videoTimeout); if(player!=null) { ExoPlayer old=player; player=null; surface.setPlayer(null); old.release(); } }
+    private void releasePlayer() { seekBurst.reset(); main.removeCallbacks(timeout); main.removeCallbacks(videoTimeout); main.removeCallbacks(rebuffering); if(player!=null) { ExoPlayer old=player; player=null; surface.setPlayer(null); old.release(); } }
     @Override protected void onPause() { returningServer=activeServer;returningPaused=player!=null&&!player.getPlayWhenReady();foreground=false; main.removeCallbacks(hideControls);rememberPosition();++generation;cancelExtraction();releasePlayer(); if(surface!=null)surface.onPause(); super.onPause(); }
     @Override protected void onResume() { super.onResume(); if(surface!=null)surface.onResume(); if(!foreground) { foreground=true; startedAt=SystemClock.elapsedRealtime(); Server previous=returningServer;returningServer=null; if(previous!=null && activeStream!=null && PlaybackRecovery.reuse(resolvedAt,startedAt)){long originalResolution=resolvedAt;startStream(previous,activeStream);resolvedAt=originalResolution;}else if(previous!=null){source.invalidate(previous,episodes.get(index));selectServer(previous);}else loadEpisode(); }scheduleControlsHide(); }
     @Override protected void onSaveInstanceState(Bundle out) { out.putInt("index",index); super.onSaveInstanceState(out); }

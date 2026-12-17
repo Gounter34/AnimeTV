@@ -4,13 +4,14 @@ Aplicación nativa para Android TV, en fase beta, diseñada para navegar con man
 
 ## Fuentes incluidas
 
-AnimeAV1, Tioanime, Latanime, AnimeLatinoHD y JKAnime vienen incluidas en el APK. No hay que instalar extensiones ni configurar repositorios. Las correcciones de fuentes se distribuyen mediante nuevas versiones de AnimeTV. Las puntuaciones de estrellas están retiradas.
+AnimeAV1, Tioanime, Latanime, AnimeLatinoHD y JKAnime vienen incluidas en el APK. No hay que instalar extensiones ni configurar repositorios. Las correcciones de fuentes se distribuyen mediante nuevas versiones de AnimeTV. Las puntuaciones (★ sobre 10) provienen de AniList y se muestran en las tarjetas y en la ficha cuando están disponibles.
 
 ## Funciones
 
-- Catálogo, búsqueda, filtros, calendario y favoritos.
+- Catálogo, búsqueda, filtros, calendario y favoritos. Para salir de la app desde el menú principal hay que pulsar Atrás dos veces en menos de 2,5 s (la primera muestra "Pulsa Atrás otra vez para salir").
+- Nuevos episodios: los favoritos en emisión con un estreno posterior a la última visita aparecen en Inicio ("Nuevos episodios") y con distintivo "NUEVO" en Favoritos; la ficha abre directamente sin diálogo previo y los episodios se listan de más reciente a más antiguo por defecto.
 - Selección de idioma y servidores disponibles por episodio.
-- Seguir viendo con progreso guardado, eliminación manteniendo OK y limpieza desde Ajustes. Inicio y Favoritos se actualizan al volver de la ficha o reproducción.
+- Seguir viendo con progreso guardado, eliminación manteniendo OK, limpieza desde Ajustes y salida automática del episodio al terminarlo (vuelve si se pasa al siguiente o se retrocede a volver a verlo). Inicio y Favoritos se actualizan al volver de la ficha o reproducción.
 - Lista o miniaturas de episodios, bloques para series largas y orden ascendente/descendente. Mantener OK permite marcar/desmarcar como visto o marcar todos los anteriores; el seleccionado queda sin modificar. Check al extremo derecho en lista e imágenes atenuadas en episodios vistos.
 - Reproductor con calidad disponible, velocidad y saltos configurables mediante el mando. Arriba muestra los botones, otra pulsación enfoca la barra y la siguiente oculta los controles. Se ocultan tras cinco segundos de inactividad sin detener el vídeo; el capítulo aparece separado arriba a la izquierda.
 - Fondos cuando la fuente proporciona imágenes adecuadas y logos de los proveedores.
@@ -47,7 +48,7 @@ En Windows usa gradlew.bat. Los resultados están en app/build/outputs/apk/. Par
 
 ## Arquitectura y comprobaciones
 
-Cinco bibliotecas de fuente, extractores compartidos y contratos en source-core. Interfaz, reproductor e historial permanecen en app. Ver ARCHITECTURE.md. La última comprobación aprobó 301 pruebas y lint no encontró errores. Las pruebas usan Robolectric; no sustituyen una prueba física con mando y reproducción en la TV.
+Cinco bibliotecas de fuente, extractores compartidos y contratos en source-core. Interfaz, reproductor e historial permanecen en app. Ver ARCHITECTURE.md. La última comprobación aprobó 338 pruebas y lint no encontró errores. Las pruebas usan Robolectric; no sustituyen una prueba física con mando y reproducción en la TV.
 
 ## Limitaciones conocidas
 
