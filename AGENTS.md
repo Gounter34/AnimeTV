@@ -7,7 +7,7 @@
 - No hay CI; toda la verificación es Gradle local. El dispositivo objetivo de pruebas manuales es una Xiaomi MiTV-MSSP3 (`armeabi-v7a`, Android 9, 2 GB, Mali-470); las pruebas Robolectric no sustituyen probar mando y reproducción en la TV.
 - La release estable `v1.0.0` está publicada en GitHub. El modo `+18` y sus fuentes (commits posteriores) están solo en local; revisa `git log origin/main..main` antes de publicar.
 - No generes/copies APK, no hagas push ni publiques releases salvo que el usuario lo pida explícitamente.
-- Pendiente acordado: sustituir el icono de HentaiLA por el PNG 400×400 del usuario cuando lo guarde en `app/src/main/res/drawable-nodpi/source_hentaila_mark.png` (el actual es 200×200).
+- El icono de HentaiLA en `app/src/main/res/drawable-nodpi/source_hentaila_mark.png` ya es el PNG 400×400 definitivo del usuario.
 
 ## Comandos (Windows)
 
