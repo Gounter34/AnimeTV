@@ -77,8 +77,7 @@ public final class Store {
     }
     public int progress(String url) { long d=duration(url);return d>0?(int)Math.min(1000,position(url)*1000/d):0; }
     public boolean finished(String url){ long d=duration(url);return watched(url)||(d>0&&position(url)>=d*0.95); }
-    public void progress(String url,long position,long duration) { progress(url,position,duration,true); }
-    public void progress(String url,long position,long duration,boolean allowComplete) { if(duration<=0)return; boolean complete=watched(url)||(allowComplete&&position>=duration*0.95); p.edit().putLong("position:"+url,Math.max(0,position)).putLong("duration:"+url,duration).putBoolean("watched:"+url,complete).apply(); if(complete)removeContinueForEpisode(url); }
+    public void progress(String url,long position,long duration) { if(duration<=0)return; boolean complete=watched(url)||position>=duration*0.95; p.edit().putLong("position:"+url,Math.max(0,position)).putLong("duration:"+url,duration).putBoolean("watched:"+url,complete).apply(); if(complete)removeContinueForEpisode(url); }
     /** Completed episodes leave "Seguir viendo" even when progress was saved while pausing or leaving playback. */
     public void removeContinueForEpisode(String episodeUrl) {
         if(episodeUrl==null||episodeUrl.isBlank())return;

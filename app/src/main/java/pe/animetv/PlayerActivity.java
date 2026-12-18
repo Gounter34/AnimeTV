@@ -41,7 +41,7 @@ public class PlayerActivity extends Activity {
     private int index,generation=0;
     private final SeekBurst seekBurst=new SeekBurst();
     private long requestedPosition=0,startedAt;
-    private boolean suggested=false,firstFrame=false,controlsVisible=false,foreground=true,leftContinue=false,progressSavedOnce=false,seekedIntoEnd=false;private long lastProgressSave;
+    private boolean suggested=false,firstFrame=false,controlsVisible=false,foreground=true,leftContinue=false,progressSavedOnce=false;private long lastProgressSave;
     private Server activeServer;
     private Server returningServer;
     private Stream activeStream;
@@ -64,8 +64,8 @@ public class PlayerActivity extends Activity {
             if(player!=null) {
                 long duration=player.getDuration(),position=player.getCurrentPosition();
                 if(firstFrame && !player.getCurrentTimeline().isEmpty()) {
-                    boolean boundary=!seekedIntoEnd&&duration>0&&position>=duration*0.95;long nowElapsed=SystemClock.elapsedRealtime();
-                    if(!progressSavedOnce||boundary||nowElapsed-lastProgressSave>=5000L){store.progress(episodes.get(index),position,duration,!seekedIntoEnd);progressSavedOnce=true;lastProgressSave=nowElapsed;}
+                    boolean boundary=duration>0&&position>=duration*0.95;long nowElapsed=SystemClock.elapsedRealtime();
+                    if(!progressSavedOnce||boundary||nowElapsed-lastProgressSave>=5000L){store.progress(episodes.get(index),position,duration);progressSavedOnce=true;lastProgressSave=nowElapsed;}
                     if(boundary){ if(!leftContinue){leftContinue=true;store.removeContinueWatching(animeUrl());} }
                     else if(leftContinue&&duration>0&&position<duration*0.5){leftContinue=false;store.rememberAnime(new Anime(animeTitle(),animeUrl(),""));}
                 }
@@ -94,7 +94,7 @@ public class PlayerActivity extends Activity {
         seek.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
             public void onStartTrackingTouch(SeekBar s) {}
             public void onStopTrackingTouch(SeekBar s) {}
-            public void onProgressChanged(SeekBar s,int value,boolean user) { if(user && player!=null && player.getDuration()>0 && player.isCurrentMediaItemSeekable()){long target=player.getDuration()*value/1000;noteSeek(player.getCurrentPosition(),target,player.getDuration());player.seekTo(target);} }
+            public void onProgressChanged(SeekBar s,int value,boolean user) { if(user && player!=null && player.getDuration()>0 && player.isCurrentMediaItemSeekable()) player.seekTo(player.getDuration()*value/1000); }
         });
         actions=new LinearLayout(this); actions.setGravity(Gravity.CENTER); controls.addView(actions,new LinearLayout.LayoutParams(-1,-2)); root.getViewTreeObserver().addOnGlobalFocusChangeListener((previous,now)->{ if(now!=null&&actions!=null&&now.getTag() instanceof String&&inside(actions,now))lastActionTag=String.valueOf(now.getTag()); }); actionHint=TvUi.text(this,"",13,TvUi.MUTED); actionHint.setGravity(Gravity.CENTER); actionHint.setVisibility(View.GONE);controls.addView(actionHint); showControls(false);
         requestedPosition=store.position(episodes.get(index)); rebuildActions(); loadEpisode(); main.post(ticker);
@@ -106,7 +106,7 @@ public class PlayerActivity extends Activity {
     private void loadEpisode() {
         cancelExtraction();
         updateEpisodeHeading();
-        int token=++generation; startedAt=SystemClock.elapsedRealtime(); suggested=false; lastFailure=""; attempted.clear();retriedServers.clear(); activeServer=null; activeStream=null; servers=List.of(); firstFrame=false; leftContinue=false; progressSavedOnce=false; lastProgressSave=0; seekedIntoEnd=false;
+        int token=++generation; startedAt=SystemClock.elapsedRealtime(); suggested=false; lastFailure=""; attempted.clear();retriedServers.clear(); activeServer=null; activeStream=null; servers=List.of(); firstFrame=false; leftContinue=false; progressSavedOnce=false; lastProgressSave=0;
         releasePlayer(); notice("Buscando servidores…");
         Episode episode=new Episode(names.get(index),episodes.get(index));
         extractionTask=io.submit(()-> { try { List<Server> result=source.servers(episode);
@@ -214,8 +214,7 @@ public class PlayerActivity extends Activity {
     private void error(String reason) {
         notice(reason); rebuildActions(); showControls(true);
     }
-    private void rememberPosition() { if(player!=null && firstFrame && !player.getCurrentTimeline().isEmpty()) { requestedPosition=player.getCurrentPosition(); store.progress(episodes.get(index),requestedPosition,player.getDuration(),!seekedIntoEnd); } }
-    private void noteSeek(long from,long target,long duration){ if(duration<=0)return;if(target<duration*0.95)seekedIntoEnd=false;else if(target>from)seekedIntoEnd=true; }
+    private void rememberPosition() { if(player!=null && firstFrame && !player.getCurrentTimeline().isEmpty()) { requestedPosition=player.getCurrentPosition(); store.progress(episodes.get(index),requestedPosition,player.getDuration()); } }
     private void rebuildActions() {
         Object tag=getCurrentFocus()==null?null:getCurrentFocus().getTag();if(tag!=null)lastActionTag=String.valueOf(tag);actions.removeAllViews();
         View spacer=new View(this);actions.addView(spacer,new LinearLayout.LayoutParams(0,1,1));
@@ -231,7 +230,7 @@ public class PlayerActivity extends Activity {
     }
     private static boolean inside(ViewGroup parent,View child){ for(View v=child;v!=null;v=v.getParent() instanceof View?(View)v.getParent():null)if(v==parent)return true; return false; }
     private void restoreActionFocus(){ if(!controlsVisible||actions==null||(seek!=null&&seek.hasFocus()))return; View restore=lastActionTag==null?null:actions.findViewWithTag(lastActionTag); if(restore==null||!restore.isFocusable())restore=playButton; if(restore!=null)restore.requestFocus(); }
-    private void chooseEpisode(){new AlertDialog.Builder(this).setTitle("Episodios").setSingleChoiceItems(names.toArray(new String[0]),index,(dialog,n)->{dialog.dismiss();if(n!=index){if(store.position(episodes.get(n))>0)new AlertDialog.Builder(this).setTitle("Continuar episodio").setPositiveButton("Reanudar",(d,w)->changeEpisode(n)).setNegativeButton("Empezar de cero",(d,w)->{store.restartEpisode(episodes.get(n));changeEpisode(n);}).setNeutralButton("Cancelar",null).show();else changeEpisode(n);}}).show();}
+    private void chooseEpisode(){new AlertDialog.Builder(this).setTitle("Episodios").setSingleChoiceItems(names.toArray(new String[0]),index,(dialog,n)->{dialog.dismiss();if(n!=index){String target=episodes.get(n);if(store.position(target)>0&&!store.watched(target))new AlertDialog.Builder(this).setTitle("Continuar episodio").setPositiveButton("Reanudar",(d,w)->changeEpisode(n)).setNegativeButton("Empezar de cero",(d,w)->{store.restartEpisode(target);changeEpisode(n);}).setNeutralButton("Cancelar",null).show();else{if(store.watched(target))store.restartEpisode(target);changeEpisode(n);}}}).show();}
     private void chooseSpeed(){float[] speeds={.25f,.5f,.75f,1f,1.25f,1.5f,1.75f,2f};String[] labels=new String[speeds.length];int selected=3;for(int n=0;n<speeds.length;n++){labels[n]=speeds[n]==1?"Normal · 1×":speeds[n]+"×";if(speeds[n]==store.speed())selected=n;}new AlertDialog.Builder(this).setTitle("Velocidad de reproducción").setSingleChoiceItems(labels,selected,(dialog,n)->{store.speed(speeds[n]);if(player!=null)player.setPlaybackSpeed(speeds[n]);dialog.dismiss();rebuildActions();showControls(true);}).show();}
     private void chooseResize(){int current=VideoResize.indexOf(store.resizeMode());new AlertDialog.Builder(this).setTitle("Modo de imagen").setSingleChoiceItems(VideoResize.LABELS,current,(dialog,n)->{int mode=VideoResize.MODES[n];store.resizeMode(mode);if(surface!=null)surface.setResizeMode(mode);dialog.dismiss();notice("Imagen: "+VideoResize.label(mode));hideNoticeLater();rebuildActions();showControls(true);}).show();}
     private void playerOptions() {
@@ -259,7 +258,7 @@ public class PlayerActivity extends Activity {
     private void jump(int seconds,boolean ending) {
         if(player==null) { notice("Todavía no hay video preparado."); hideNoticeLater(); return; }
         if(!PlaybackHealth.canSeek(!player.getCurrentTimeline().isEmpty(),player.isCommandAvailable(Player.COMMAND_SEEK_IN_CURRENT_MEDIA_ITEM))) { notice("El video todavía no permite saltar. Prueba cuando termine de cargar."); hideNoticeLater(); return; }
-        long duration=player.getDuration();long from=player.getCurrentPosition(); long target=PlaybackPolicy.seek(from,seconds*1000L,duration);noteSeek(from,target,duration); player.setSeekParameters(Math.abs(seconds)>=30?SeekParameters.CLOSEST_SYNC:SeekParameters.EXACT); player.seekTo(target); int accumulated=seekBurst.add(seconds,SystemClock.elapsedRealtime());notice((accumulated>0?"+":"")+accumulated+" s"); hideNoticeLater();
+        long duration=player.getDuration(); long target=PlaybackPolicy.seek(player.getCurrentPosition(),seconds*1000L,duration); player.setSeekParameters(Math.abs(seconds)>=30?SeekParameters.CLOSEST_SYNC:SeekParameters.EXACT); player.seekTo(target); int accumulated=seekBurst.add(seconds,SystemClock.elapsedRealtime());notice((accumulated>0?"+":"")+accumulated+" s"); hideNoticeLater();
         if(ending && PlaybackPolicy.reachedEnd(target,duration)) suggestNext();
     }
     private void suggestNext() {

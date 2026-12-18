@@ -135,13 +135,6 @@ public class PlayerControlTest {
   set("firstFrame",true);position=1430000;((Runnable)get("ticker")).run();
   assertEquals(0,store.history().length());assertTrue(store.watched("https://example.org/2"));assertEquals(1430000,store.position("https://example.org/2"));
  }
- @Test public void seekingIntoEndZoneDoesNotMarkEpisodeWatched()throws Exception{
-  Store store=(Store)get("store");activity.getIntent().putExtra("animeUrl","https://example.org/anime").putExtra("title","Prueba");
-  store.rememberAnime(new Anime("Prueba","https://example.org/anime","https://example.org/img.jpg"));store.lastEpisode("https://example.org/anime","https://example.org/2");store.progress("https://example.org/2",180000,1500000);
-  set("firstFrame",true);position=60000;Method jump=PlayerActivity.class.getDeclaredMethod("jump",int.class,boolean.class);jump.setAccessible(true);jump.invoke(activity,1400,true);assertEquals(1460000,position);
-  ((Runnable)get("ticker")).run();controller.pause();
-  assertFalse(store.watched("https://example.org/2"));assertEquals(1460000,store.position("https://example.org/2"));assertEquals(1,store.history().length());
- }
  @Test public void movingToNextEpisodeReappearsInContinueWatchingWithArtwork()throws Exception{
   Store store=(Store)get("store");activity.getIntent().putExtra("animeUrl","https://example.org/anime").putExtra("title","Prueba");
   store.rememberAnime(new Anime("Prueba","https://example.org/anime","https://example.org/img.jpg"));store.lastEpisode("https://example.org/anime","https://example.org/2");
@@ -154,11 +147,12 @@ public class PlayerControlTest {
   String message=String.valueOf(readable.invoke(activity,new NumberFormatException("For input string: \"x\"")));
   assertTrue(message.contains("datos inesperados"));assertFalse(message.contains("For input string"));
  }
- @Test public void choosingStartFromScratchClearsWatchedStateAndProgress()throws Exception{
+ @Test public void choosingWatchedEpisodeRestartsFromScratchWithoutPrompt()throws Exception{
   Store store=(Store)get("store");String url="https://example.org/3";store.progress(url,960,1000);assertTrue(store.watched(url));
   Method choose=PlayerActivity.class.getDeclaredMethod("chooseEpisode");choose.setAccessible(true);choose.invoke(activity);
   android.app.AlertDialog dialog=org.robolectric.shadows.ShadowAlertDialog.getLatestAlertDialog();dialog.getListView().performItemClick(null,2,2);
-  android.app.AlertDialog confirm=org.robolectric.shadows.ShadowAlertDialog.getLatestAlertDialog();assertNotNull(confirm);confirm.getButton(android.content.DialogInterface.BUTTON_NEGATIVE).performClick();Shadows.shadowOf(android.os.Looper.getMainLooper()).idle();
+  Shadows.shadowOf(android.os.Looper.getMainLooper()).idle();
+  assertFalse(org.robolectric.shadows.ShadowAlertDialog.getLatestAlertDialog().isShowing());
   assertFalse(store.watched(url));assertEquals(0,store.position(url));assertEquals(0,store.progress(url));assertEquals(2,get("index"));
  }
  @Test public void malformedPlaylistIntentFinishesWithoutCrashing(){

@@ -34,6 +34,21 @@ public class EpisodeWatchedTest {
         panel=new LinearLayout(activity);panel.setOrientation(LinearLayout.VERTICAL);call("renderDetail",new Class<?>[]{LinearLayout.class,Detail.class,int.class},panel,detail,0);
         actions=(LinearLayout)panel.findViewWithTag("detail-actions");assertEquals("Reanudar \u00b7 Episodio 2",((TextView)((LinearLayout)actions.getChildAt(0)).getChildAt(1)).getText().toString());
     }
+    @Test public void watchedEpisodeReplaysFromStartWithoutResumePrompt()throws Exception{
+        Detail detail=detail(2);String first=detail.episodes().get(0).url();store.progress(first,1430000,1500000);assertTrue(store.watched(first));
+        call("play",new Class<?>[]{Detail.class,int.class},detail,0);
+        assertEquals(0,store.position(first));assertFalse(store.watched(first));
+        android.content.Intent started=Shadows.shadowOf(activity).getNextStartedActivity();assertNotNull(started);assertEquals(0,started.getIntExtra("index",-1));
+    }
+    @Test public void detailPrimaryFollowsLastEpisodeAndProgress()throws Exception{
+        Detail detail=detail(2);LinearLayout panel=new LinearLayout(activity);panel.setOrientation(LinearLayout.VERTICAL);
+        call("renderDetail",new Class<?>[]{LinearLayout.class,Detail.class,int.class},panel,detail,0);activity.setContentView(panel);Shadows.shadowOf(Looper.getMainLooper()).idle();
+        LinearLayout actions=(LinearLayout)panel.findViewWithTag("detail-actions");assertEquals("Reproducir \u00b7 Episodio 1",((TextView)((LinearLayout)actions.getChildAt(0)).getChildAt(1)).getText().toString());
+        String second=detail.episodes().get(1).url();store.lastEpisode(detail.anime().url(),second);store.progress(second,30000,600000);
+        call("refreshProgress",new Class<?>[]{});assertEquals("Reanudar \u00b7 Episodio 2",((TextView)((LinearLayout)actions.getChildAt(0)).getChildAt(1)).getText().toString());
+        actions.getChildAt(0).performClick();android.app.AlertDialog confirm=org.robolectric.shadows.ShadowAlertDialog.getLatestAlertDialog();assertNotNull(confirm);confirm.getButton(android.content.DialogInterface.BUTTON_POSITIVE).performClick();Shadows.shadowOf(Looper.getMainLooper()).idle();
+        android.content.Intent started=Shadows.shadowOf(activity).getNextStartedActivity();assertNotNull(started);assertEquals(1,started.getIntExtra("index",-1));
+    }
     private TvRowsView episodeRows(boolean compact)throws Exception{store.episodeList(compact);TvRowsView rows=new TvRowsView(activity);activity.setContentView(rows);new EpisodeBrowser(activity,rows.model,detail(3)).create();Shadows.shadowOf(Looper.getMainLooper()).idle();rows.measure(View.MeasureSpec.makeMeasureSpec(1920,View.MeasureSpec.EXACTLY),View.MeasureSpec.makeMeasureSpec(1080,View.MeasureSpec.EXACTLY));rows.layout(0,0,1920,1080);return rows;}
     @Test public void compactRowsExposeMenuAndKeepArrowNavigation()throws Exception{TvRowsView rows=episodeRows(true);View first=rows.model.items.get(1),second=rows.model.items.get(2);assertTrue(first.isLongClickable());assertTrue(first.performLongClick());assertNotNull(option("episode-toggle-watched"));option("episode-menu-cancel").performClick();rows.restoreFocus(first);Shadows.shadowOf(Looper.getMainLooper()).idle();first.dispatchKeyEvent(new KeyEvent(KeyEvent.ACTION_DOWN,KeyEvent.KEYCODE_DPAD_DOWN));Shadows.shadowOf(Looper.getMainLooper()).idle();assertTrue(second.hasFocus());}
     @Test public void galleryCardsExposeSameEpisodeMenu()throws Exception{TvRowsView rows=episodeRows(false);LinearLayout gallery=(LinearLayout)rows.model.items.get(1);View card=gallery.getChildAt(1);assertTrue(card.isLongClickable());card.performLongClick();assertNotNull(option("episode-mark-previous"));option("episode-toggle-watched").performClick();assertTrue(store.watched(detail(3).episodes().get(1).url()));}
