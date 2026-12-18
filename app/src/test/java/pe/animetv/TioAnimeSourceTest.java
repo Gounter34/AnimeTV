@@ -38,8 +38,8 @@ public class TioAnimeSourceTest {
     @Test public void filtersHaveAllOptionAndCacheResponses()throws Exception{
         fixture("catalog");List<Filter> filters=source.filters();assertEquals(4,filters.size());assertTrue(filters.stream().anyMatch(f->f.key().equals("genre")&&f.values().contains("fantasia")));assertTrue(filters.stream().allMatch(f->f.values().get(0).isEmpty()));assertSame(filters,source.filters());assertEquals(1,server.getRequestCount());
     }
-    @Test public void liveEpisodeHasAllThreeNativeServersWithMegaFirst()throws Exception{
-        fixture("episode");List<Server> servers=source.servers(new Episode("2",server.url("/ver/test-2").toString()));assertEquals(List.of("Mega","YourUpload","Voe"),servers.stream().map(Server::name).toList());assertTrue(servers.stream().allMatch(s->s.language().equals("SUB")));
+    @Test public void liveEpisodeHasAllThreeNativeServersWithYourUploadFirst()throws Exception{
+        fixture("episode");List<Server> servers=source.servers(new Episode("2",server.url("/ver/test-2").toString()));assertEquals(List.of("YourUpload","Mega","Voe"),servers.stream().map(Server::name).toList());assertTrue(servers.stream().allMatch(s->s.language().equals("SUB")));
     }
     @Test public void changedOrMissingVideoDataFailsClearly()throws Exception{
         server.enqueue(new MockResponse().setBody("<html><script>var advertisement=[];</script></html>"));try{source.servers(new Episode("2",server.url("/ver/missing-2").toString()));fail();}catch(IOException expected){assertTrue(expected.getMessage().contains("videos"));}

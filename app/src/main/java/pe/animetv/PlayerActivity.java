@@ -209,7 +209,7 @@ public class PlayerActivity extends Activity {
         lastFailure=reason;store.diagnostic(reason); rememberPosition(); main.removeCallbacks(timeout);
         
         if(refresh&&activeServer!=null&&retriedServers.add(activeServer)){Server retry=activeServer;selectServer(retry);return;}
-        if(store.serverDefault(source.id()).equals("auto")) nextCandidate(); else { releasePlayer(); error(reason); }
+        if(!store.serverDefault(source.id()).equals("ask")) nextCandidate(); else { releasePlayer(); error(reason); }
     }
     private void error(String reason) {
         notice(reason); rebuildActions(); showControls(true);

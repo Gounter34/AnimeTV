@@ -44,7 +44,7 @@ public class NewAdultSourcesTest {
             html(server,video);Detail detail=source.detail(new Anime("x",base+"/video/uno/",""));assertEquals("Uno",detail.anime().title());assertEquals("2026",detail.year());assertEquals("https://cdn.test/poster.jpg",detail.anime().image());assertEquals("Sinopsis",detail.description());assertEquals(1,detail.episodes().size());
             html(server,"<ul><a href=\"/video/uno/?tape=3\">3</a><a href=\"/video/uno/?tape=5\">5</a></ul>");
             html(server,"<iframe src=\"https://bysebuho.com/e/abc\"></iframe>");html(server,"<iframe src=\"https://dood.to/e/xyz\"></iframe>");
-            List<Server> servers=source.servers(new Episode("1",base+"/video/uno/"));assertEquals(List.of("Byse","Doodstream"),servers.stream().map(Server::name).toList());assertEquals("https://bysebuho.com/e/abc",servers.get(0).url());assertEquals("https://dood.to/e/xyz",servers.get(1).url());
+            List<Server> servers=source.servers(new Episode("1",base+"/video/uno/"));assertEquals(List.of("Doodstream","Byse"),servers.stream().map(Server::name).toList());assertEquals("https://dood.to/e/xyz",servers.get(0).url());assertEquals("https://bysebuho.com/e/abc",servers.get(1).url());
             server.takeRequest();server.takeRequest();assertEquals("tape=3",server.takeRequest().getRequestUrl().query());
         }
     }

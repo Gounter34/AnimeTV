@@ -14,7 +14,7 @@ public final class HentaiTkSource implements Source {
     HentaiTkSource(String endpoint){this.endpoint=endpoint.replaceAll("/+$","");}
     public String id(){return "hentaitk";}public String name(){return "HentaiTK";}
     public String baseUrl(){return endpoint;}
-    public List<String> defaultServers(){return List.of("Byse","Doodstream");}
+    public List<String> defaultServers(){return List.of("Doodstream","Byse");}
     public boolean needsCardMetadata(){return false;}
     private Document document(String url)throws Exception{
         Request request=new Request.Builder().url(url).header("User-Agent",SourceNetwork.USER_AGENT).header("Accept","text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8").header("Accept-Language","es-ES,es;q=0.9").header("Referer",endpoint+"/").build();

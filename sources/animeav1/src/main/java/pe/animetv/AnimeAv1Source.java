@@ -16,7 +16,7 @@ public final class AnimeAv1Source implements Source {
     public AnimeAv1Source() { this("https://animeav1.com"); }
     AnimeAv1Source(String endpoint) { this.endpoint=endpoint; }
 
-    public List<String> defaultServers(){return List.of("Voe","Byse","MP4Upload","HLS");}
+    public List<String> defaultServers(){return List.of("Voe","HLS","MP4Upload","Byse");}
     public boolean supportsPreload(){return true;}
     public String id() { return "animeav1"; }
     public String name() { return "AnimeAV1"; }

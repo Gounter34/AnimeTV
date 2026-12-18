@@ -47,7 +47,7 @@ public final class Store {
     public void language(String language) { p.edit().putString("language",language).apply(); }
     public boolean automatic() { return p.getBoolean("automatic", true); }
     public void automatic(boolean value) { p.edit().putBoolean("automatic", value).apply(); }
-    public String serverDefault(String source){return p.getString("server-default:"+source,source.equals("latanime")||source.equals("animelatinohd")||source.equals("jkanime")?"ask":p.getBoolean("automatic",true)?"auto":"ask");}
+    public String serverDefault(String source){return p.getString("server-default:"+source,p.getBoolean("automatic",true)?"auto":"ask");}
     public void serverDefault(String source,String server){p.edit().putString("server-default:"+source,server).apply();}
     @androidx.annotation.OptIn(markerClass=androidx.media3.common.util.UnstableApi.class)
     public int resizeMode() { return VideoResize.normalize(p.getInt("video-resize",androidx.media3.ui.AspectRatioFrameLayout.RESIZE_MODE_FIT)); }

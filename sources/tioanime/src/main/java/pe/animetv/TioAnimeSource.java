@@ -19,7 +19,7 @@ public final class TioAnimeSource implements Source {
     private static final TimedCache<Stream> STREAMS=new TimedCache<>(8,90000);
     public TioAnimeSource(){this("https://tioanime.com");}
     TioAnimeSource(String endpoint){this.endpoint=endpoint;}
-    public List<String> defaultServers(){return List.of("Mega","YourUpload","Voe");}
+    public List<String> defaultServers(){return List.of("YourUpload","Mega","Voe");}
     public boolean supportsPreload(){return true;}
     public String id(){return "tioanime";}
     public String name(){return "Tioanime";}
