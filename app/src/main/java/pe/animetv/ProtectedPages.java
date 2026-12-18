@@ -1,5 +1,6 @@
 package pe.animetv;
 
+import android.annotation.SuppressLint;
 import android.app.*;
 import android.os.*;
 import android.graphics.*;
@@ -17,10 +18,10 @@ final class ProtectedPages {
     private static final Handler MAIN=new Handler(Looper.getMainLooper());
     private static WeakReference<Activity> host=new WeakReference<>(null);
     private static volatile String userAgent;
-    private static BrowserRequest active;
+    private static WeakReference<BrowserRequest> active=new WeakReference<>(null);
     private static final Object QUEUE=new Object();
     static void attach(Activity activity){host=new WeakReference<>(activity);SourcePageAccess.install(new SourcePageAccess.Host(){public String get(String url,boolean interactive)throws Exception{return ProtectedPages.get(url,interactive);}public String catalog(String url)throws Exception{return ProtectedPages.catalog(url);}});}
-    static void detach(Activity activity){if(active!=null&&active.activity==activity)active.close();if(host.get()==activity)host=new WeakReference<>(null);}
+    static void detach(Activity activity){BrowserRequest current=active.get();if(current!=null&&current.activity==activity)current.close();if(host.get()==activity)host=new WeakReference<>(null);}
     static boolean allowed(String url){HttpUrl u=HttpUrl.parse(url);return u!=null&&u.isHttps()&&(u.host().equals("www.animelatinohd.com")||u.host().equals("animelatinohd.com"));}
     static boolean challenge(int status,String body){return (status==403||status==503)&&(body.contains("cf-chl")||body.contains("challenge-platform")||body.toLowerCase(java.util.Locale.ROOT).contains("just a moment"));}
     static boolean ready(String body){return body.contains("<main")&&body.contains("self.__next_f.push")&&!body.contains("cf-chl-opt");}
@@ -56,13 +57,14 @@ final class ProtectedPages {
     private static final class BrowserRequest {
         final String url,ua;final boolean rendered,interactive;final CountDownLatch done=new CountDownLatch(1);String html;Activity activity;Dialog dialog;WebView web;View cursor;FrameLayout frame;boolean closed,shown;long started;Pointer pointer=new Pointer(100,100);
         BrowserRequest(String url,String ua,boolean rendered,boolean interactive){this.url=url;this.ua=ua;this.rendered=rendered;this.interactive=interactive;}
+        @SuppressLint("SetJavaScriptEnabled") // Required: the source renders its catalog and challenge in JS; navigation is restricted to allowed hosts and file/content access stays disabled.
         void open(){
             activity=host.get();if(activity==null||activity.isFinishing()||activity.isDestroyed()){close();return;}
             try{
-                active=this;dialog=new Dialog(activity);LinearLayout box=new LinearLayout(activity);box.setOrientation(LinearLayout.VERTICAL);box.setPadding(16,12,16,12);box.setBackgroundColor(TvUi.BG);
+                active=new WeakReference<>(this);dialog=new Dialog(activity);LinearLayout box=new LinearLayout(activity);box.setOrientation(LinearLayout.VERTICAL);box.setPadding(16,12,16,12);box.setBackgroundColor(TvUi.BG);
                 box.addView(TvUi.text(activity,"Verificar AnimeLatinoHD",20,TvUi.TEXT));box.addView(TvUi.text(activity,"Flechas: mover puntero · OK: clic · Atrás: cancelar",14,TvUi.MUTED));
                 frame=new FrameLayout(activity);box.addView(frame,new LinearLayout.LayoutParams(-1,0,1));web=new WebView(activity);frame.addView(web,new FrameLayout.LayoutParams(-1,-1));
-                web.getSettings().setJavaScriptEnabled(true);web.getSettings().setDomStorageEnabled(true);web.getSettings().setMediaPlaybackRequiresUserGesture(true);web.getSettings().setUserAgentString(ua);CookieManager.getInstance().setAcceptCookie(true);
+                web.getSettings().setJavaScriptEnabled(true);web.getSettings().setDomStorageEnabled(true);web.getSettings().setAllowFileAccess(false);web.getSettings().setAllowContentAccess(false);web.getSettings().setMixedContentMode(WebSettings.MIXED_CONTENT_NEVER_ALLOW);web.getSettings().setMediaPlaybackRequiresUserGesture(true);web.getSettings().setUserAgentString(ua);CookieManager.getInstance().setAcceptCookie(true);
                 cursor=new View(activity){final Paint paint=new Paint(Paint.ANTI_ALIAS_FLAG);@Override protected void onDraw(Canvas canvas){paint.setColor(TvUi.ACCENT);canvas.drawCircle(12,12,10,paint);paint.setColor(Color.WHITE);paint.setStyle(Paint.Style.STROKE);paint.setStrokeWidth(3);canvas.drawCircle(12,12,10,paint);paint.setStyle(Paint.Style.FILL);}};
                 frame.addView(cursor,new FrameLayout.LayoutParams(24,24));cursor.setClickable(false);frame.post(()->{pointer=new Pointer(frame.getWidth()/2f,frame.getHeight()/2f);place();});
                 web.setWebViewClient(new WebViewClient(){
@@ -85,6 +87,6 @@ final class ProtectedPages {
             if(body.contains("cf-chl")||body.toLowerCase(java.util.Locale.ROOT).contains("just a moment")){if(!interactive){if(SystemClock.elapsedRealtime()-started>=8000){close();return;}}else if(!shown){shown=true;dialog.show();dialog.getWindow().setLayout(activity.getResources().getDisplayMetrics().widthPixels-32,activity.getResources().getDisplayMetrics().heightPixels-32);}}
             else if(ready(body)&&(!rendered||SystemClock.elapsedRealtime()-started>=2500&&!body.contains("BUSCANDO..."))){html=rendered?"<!-- animetv-rendered-catalog -->"+body:body;CookieManager.getInstance().flush();close();return;}
         }}catch(Exception ignored){}MAIN.postDelayed(this::inspect,750);});}
-        void close(){if(closed)return;closed=true;done.countDown();if(dialog!=null)dialog.dismiss();if(web!=null){web.stopLoading();frame.removeView(web);web.destroy();web=null;}if(active==this)active=null;}
+        void close(){if(closed)return;closed=true;done.countDown();if(dialog!=null)dialog.dismiss();if(web!=null){web.stopLoading();frame.removeView(web);web.destroy();web=null;}if(active.get()==this)active=new WeakReference<>(null);}
     }
 }
