@@ -37,6 +37,15 @@ public class SourceArtworkTest {
             }finally{controller.pause().stop().destroy();}
         }
     }
+    @Test public void blankPosterResolvesFromMetadataEvenWhenTypeAndStateAreKnown()throws Exception{
+        try(MockWebServer server=new MockWebServer()){
+            server.start();Bitmap b=Bitmap.createBitmap(80,120,Bitmap.Config.ARGB_8888);ByteArrayOutputStream data=new ByteArrayOutputStream();b.compress(Bitmap.CompressFormat.PNG,100,data);b.recycle();server.enqueue(new MockResponse().setBody(new Buffer().write(data.toByteArray())));LatActivity.poster=server.url("/resolved-portrait.png").toString();LatActivity.metadataCalls=0;
+            var controller=Robolectric.buildActivity(LatActivity.class).setup().visible();LatActivity activity=controller.get();try{
+                Anime anime=new Anime("Sin arte","https://example.org/anime/no-poster","","Serie","Finalizado");FrameLayout card=(FrameLayout)call(activity,"portrait",new Class<?>[]{Anime.class,String.class,Runnable.class},anime,"",(Runnable)()->{});FrameLayout root=new FrameLayout(activity);root.addView(card,new FrameLayout.LayoutParams(280,420));activity.setContentView(root);layout(root,400,500);
+                for(int n=0;n<120;n++){Shadows.shadowOf(Looper.getMainLooper()).idle();if(server.getRequestCount()>0)break;Thread.sleep(25);}assertEquals(1,LatActivity.metadataCalls);assertEquals(LatActivity.poster,new Store(activity).poster(anime.url()));assertEquals("/resolved-portrait.png",server.takeRequest(3,TimeUnit.SECONDS).getPath());
+            }finally{controller.pause().stop().destroy();}
+        }
+    }
     private Object call(MainActivity activity,String method,Class<?>[] args,Object...values)throws Exception{Method m=MainActivity.class.getDeclaredMethod(method,args);m.setAccessible(true);return m.invoke(activity,values);}
     private void layout(View view,int w,int h){view.measure(View.MeasureSpec.makeMeasureSpec(w,View.MeasureSpec.EXACTLY),View.MeasureSpec.makeMeasureSpec(h,View.MeasureSpec.EXACTLY));view.layout(0,0,w,h);}
     @Test public void commonHorizontalArtIsEligibleButIndividualEpisodeFramesAreNot(){

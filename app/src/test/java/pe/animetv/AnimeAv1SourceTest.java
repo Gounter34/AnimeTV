@@ -16,6 +16,11 @@ public class AnimeAv1SourceTest {
         Detail detail=source.detail(new Anime("Sample",server.url("/media/sample").toString(),""));assertTrue(detail.anime().image().endsWith("/covers/42.jpg"));assertTrue(detail.backdrop().endsWith("/backdrops/42.jpg"));
         server.enqueue(new MockResponse().setBody("<main><img src='/covers/43.jpg'><img src='/screenshots/43/1.jpg'><img src='/backdrops/42.jpg' alt='Sample Backdrop'><script>episodes:[{number:1}]</script></main>"));assertEquals("",source.detail(new Anime("Other",server.url("/media/other").toString(),"")).backdrop());
     }
+    @Test public void detailTypeUsesTheSameDisplayNameAsCatalogCards()throws Exception{
+        server.enqueue(new MockResponse().setBody("<main><header><span>TV Anime</span></header><script>episodes:[{number:1}]</script></main>"));
+        Detail detail=source.detail(new Anime("Sample",server.url("/media/sample").toString(),""));
+        assertEquals("Serie",detail.type());assertEquals("Serie",detail.anime().type());
+    }
     @Test public void repeatedDetailAndFiltersReuseSuccessfulResponses() throws Exception {
         server.enqueue(new MockResponse().setBody("<main><header><span>2026</span></header><script>episodes:[{number:1}]</script></main>"));
         Anime anime=new Anime("Prueba",server.url("/media/test").toString(),"");

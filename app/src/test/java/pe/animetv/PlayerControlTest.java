@@ -142,6 +142,17 @@ public class PlayerControlTest {
   assertEquals(1,store.history().length());assertEquals("https://example.org/anime",store.history().optJSONObject(0).optString("url"));assertEquals("https://example.org/img.jpg",store.history().optJSONObject(0).optString("image"));
   assertEquals("https://example.org/3",store.lastEpisode("https://example.org/anime"));
  }
+ @Test public void choosingStartFromScratchClearsWatchedStateAndProgress()throws Exception{
+  Store store=(Store)get("store");String url="https://example.org/3";store.progress(url,960,1000);assertTrue(store.watched(url));
+  Method choose=PlayerActivity.class.getDeclaredMethod("chooseEpisode");choose.setAccessible(true);choose.invoke(activity);
+  android.app.AlertDialog dialog=org.robolectric.shadows.ShadowAlertDialog.getLatestAlertDialog();dialog.getListView().performItemClick(null,2,2);
+  android.app.AlertDialog confirm=org.robolectric.shadows.ShadowAlertDialog.getLatestAlertDialog();assertNotNull(confirm);confirm.getButton(android.content.DialogInterface.BUTTON_NEGATIVE).performClick();Shadows.shadowOf(android.os.Looper.getMainLooper()).idle();
+  assertFalse(store.watched(url));assertEquals(0,store.position(url));assertEquals(0,store.progress(url));assertEquals(2,get("index"));
+ }
+ @Test public void malformedPlaylistIntentFinishesWithoutCrashing(){
+  Intent intent=new Intent().putStringArrayListExtra("episodes",new ArrayList<>(List.of("https://example.org/1"))).putStringArrayListExtra("names",new ArrayList<String>()).putExtra("index",0);
+  ActivityController<FakePlayer> bad=Robolectric.buildActivity(FakePlayer.class,intent).setup();try{assertTrue(bad.get().isFinishing());}finally{bad.pause().stop().destroy();}
+ }
  @Test public void speedPickerKeepsFocusOnSpeedButtonAfterChange()throws Exception{
   ((Store)get("store")).speed(1f);controlsReady();up();
   LinearLayout actions=(LinearLayout)get("actions");View speedButton=actions.findViewWithTag("speed");assertNotNull(speedButton);assertTrue(speedButton.requestFocus());

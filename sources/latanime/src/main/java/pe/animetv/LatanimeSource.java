@@ -35,7 +35,7 @@ public final class LatanimeSource implements Source {
     private static String image(Element e){Element img=e==null?null:e.selectFirst("img");return img==null?"":img.absUrl(img.hasAttr("data-src")?"data-src":"src");}
     static String type(String category){String c=category.toLowerCase(Locale.ROOT);return c.contains("pel")?"Película":c.contains("ova")?"OVA":c.contains("ona")?"ONA":c.contains("especial")?"Especial":"Serie";}
     private List<Anime> cards(Document d){Map<String,Anime> out=new LinkedHashMap<>();for(Element card:d.select(".series")){
-        Element a=card.closest("a[href]");if(a==null||!HttpUrl.get(a.absUrl("href")).encodedPath().startsWith("/anime/"))continue;
+        Element a=card.closest("a[href]");if(a==null)continue;HttpUrl href=HttpUrl.parse(a.absUrl("href"));if(href==null||!href.encodedPath().startsWith("/anime/"))continue;
         String title=text(card,"h3, h2");if(title.isBlank())continue;Anime grouped=groupAnime(new Anime(title,a.absUrl("href"),image(card),type(text(card,".seriedetails .opacity-75")),""));out.putIfAbsent(grouped.url(),grouped);
     }return List.copyOf(out.values());}
     private final TimedCache<List<Anime>> listingCache=new TimedCache<>(16,120000);
@@ -127,7 +127,7 @@ public final class LatanimeSource implements Source {
         String title=heading.text(),status=text(d,".btn-estado.finalizado");if(status.isBlank())status=text(d,".btn-estado.emision");if(status.isBlank())status=text(d,".serieimgficha .btn-estado:not(#follow_d)");
         status=statusLabel(d);
         String cover=image(d.selectFirst(".serieimgficha")),kind=anime.type().isBlank()?type(title):anime.type(),year="";Matcher y=Pattern.compile("\\b(?:19|20)\\d{2}\\b").matcher(text(info,".span-tiempo"));if(y.find())year=y.group();
-        List<Genre> genres=new ArrayList<>();for(Element a:info.select("a[href*=/genero/]")){HttpUrl u=HttpUrl.get(a.absUrl("href"));genres.add(new Genre(a.text(),u.pathSegments().get(u.pathSegments().size()-1)));}
+        List<Genre> genres=new ArrayList<>();for(Element a:info.select("a[href*=/genero/]")){HttpUrl u=HttpUrl.parse(a.absUrl("href"));if(u!=null&&!u.pathSegments().isEmpty())genres.add(new Genre(a.text(),u.pathSegments().get(u.pathSegments().size()-1)));}
         TreeMap<Integer,Episode> episodes=new TreeMap<>();for(Element a:info.select("a[href*=/ver/]:has(.cap-layout)")){
             String url=a.absUrl("href");Matcher n=Pattern.compile("-episodio-(\\d+)$").matcher(HttpUrl.get(url).encodedPath());if(n.find())episodes.put(Integer.parseInt(n.group(1)),new Episode("Episodio "+n.group(1),url,image(a)));
         }

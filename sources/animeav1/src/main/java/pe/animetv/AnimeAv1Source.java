@@ -91,7 +91,7 @@ public final class AnimeAv1Source implements Source {
         episodes.sort(Comparator.comparingDouble(e->Double.parseDouble(e.name().substring(9))));
         Element description=d.selectFirst(".entry p");
         List<Genre> genres=new ArrayList<>();
-        for(Element link:d.select("main header a[href*=genre=]")) { String slug=HttpUrl.get(link.absUrl("href")).queryParameter("genre"); if(slug!=null)genres.add(new Genre(link.text(),slug)); }
+        for(Element link:d.select("main header a[href*=genre=]")) { HttpUrl genreUrl=HttpUrl.parse(link.absUrl("href")); String slug=genreUrl==null?null:genreUrl.queryParameter("genre"); if(slug!=null)genres.add(new Genre(link.text(),slug)); }
         String type="",year="",status=""; Element header=d.selectFirst("main header");
         if(header!=null)for(Element span:header.select("span")) { String t=span.text(); if(t.matches("\\d{4}"))year=t; if(t.equals("TV Anime")||t.equals("Película")||t.equals("OVA")||t.equals("ONA")||t.equals("Especial"))type=t; if(t.equals("En emisión")||t.equals("Finalizado")||t.equals("Próximamente"))status=t; }
         Element poster=d.selectFirst("main img[src*='/covers/']");
@@ -101,7 +101,7 @@ public final class AnimeAv1Source implements Source {
             boolean sameId=coverUrl!=null&&backgroundUrl!=null&&coverUrl.pathSegments().get(coverUrl.pathSegments().size()-1).equals(backgroundUrl.pathSegments().get(backgroundUrl.pathSegments().size()-1));
             if(sameId||candidate.attr("alt").equalsIgnoreCase(anime.title()+" Backdrop")){background=candidate;break;}
         }
-        return new Detail(complete,description==null?"":description.text(),episodes,genres,type,year,status,background==null?"":background.absUrl("src"));
+        return new Detail(complete,description==null?"":description.text(),episodes,genres,displayType(type),year,status,background==null?"":background.absUrl("src"));
     }
     public List<RecentEpisode> recent() throws Exception { return parseRecent(document(baseUrl()+"/")); }
     static List<RecentEpisode> parseRecent(Document d) {

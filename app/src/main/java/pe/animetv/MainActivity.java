@@ -23,15 +23,16 @@ public class MainActivity extends Activity {
     private final List<Runnable> progressRefresh=new ArrayList<>();
     @Override protected void onResume(){super.onResume();refreshProgress();refreshLibrarySections();refreshNewEpisodes();}
     private String homeLibraryState(){return store.history().toString()+"|"+store.newEpisodesSignature();}
+    private String favoritesScreenState(){return store.favorites().toString()+"|"+store.newEpisodesSignature();}
     /** Favorites currently airing are checked in the background; a newer last episode raises the "Nuevo" flag. */
     private void refreshNewEpisodes(){
         final long generation=requestGeneration;
-        newEpisodesTracker.refresh(()->{if(isDestroyed()||detailView!=null||generation!=requestGeneration)return;if(section.equals("Inicio")){View focused=root.findFocus();Object tag=focused==null?null:focused.getTag();boolean restore=!header.hasFocus();home();if(restore&&catalogView instanceof TvRowsView){TvRowsView rows=(TvRowsView)catalogView;main.post(()->{if(detailView!=null||catalogView!=rows)return;View target=libraryCard(rows,tag);if(target==null)target=libraryCard(rows,null);if(target!=null)rows.restoreFocus(target);});}}else if(section.equals("Favoritos")&&!favoriteState.equals(store.favorites().toString()))showFavorites();});
+        newEpisodesTracker.refresh(()->{if(isDestroyed()||detailView!=null||generation!=requestGeneration)return;if(section.equals("Inicio")){View focused=root.findFocus();Object tag=focused==null?null:focused.getTag();boolean restore=!header.hasFocus();home();if(restore&&catalogView instanceof TvRowsView){TvRowsView rows=(TvRowsView)catalogView;main.post(()->{if(detailView!=null||catalogView!=rows)return;View target=libraryCard(rows,tag);if(target==null)target=libraryCard(rows,null);if(target!=null)rows.restoreFocus(target);});}}else if(section.equals("Favoritos")&&!favoriteState.equals(favoritesScreenState()))showFavorites();});
     }
     private void refreshProgress(){for(Runnable refresh:List.copyOf(progressRefresh))refresh.run();}
     private void refreshLibrarySections(){
         if(store==null||detailView!=null)return;
-        boolean homeChanged=section.equals("Inicio")&&!homeHistory.equals(homeLibraryState()),favoritesChanged=section.equals("Favoritos")&&!favoriteState.equals(store.favorites().toString());
+        boolean homeChanged=section.equals("Inicio")&&!homeHistory.equals(homeLibraryState()),favoritesChanged=section.equals("Favoritos")&&!favoriteState.equals(favoritesScreenState());
         if(!homeChanged&&!favoritesChanged)return;
         View focused=root.findFocus();Object tag=focused==null?null:focused.getTag();boolean restore=!header.hasFocus();
         if(homeChanged)home();else showFavorites();
@@ -141,7 +142,7 @@ public class MainActivity extends Activity {
     }
     private void continueWatching(LinearLayout body,JSONArray history){
         LinearLayout line=shelf(body);for(int n=0;n<Math.min(10,history.length());n++){
-            JSONObject a=history.optJSONObject(n);Anime anime=new Anime(a.optString("title"),a.optString("url"),a.optString("image"));
+            JSONObject a=history.optJSONObject(n);if(a==null)continue;Anime anime=new Anime(a.optString("title"),a.optString("url"),a.optString("image"));
             String last=store.lastEpisode(anime.url()),artwork=store.backdrop(anime.url());
             FrameLayout card=(FrameLayout)landscape(anime.title(),"",artwork.isBlank()?anime.image():artwork,()->{returnFocus=root.findFocus();showDetail(anime);});
             final int historyIndex=n;card.setTag("continue:"+anime.url());LongOk.bind(card,held->removeContinueMenu(anime,historyIndex,held));
@@ -169,7 +170,7 @@ public class MainActivity extends Activity {
     private void refreshContinueHome(int index){
         home();TvRowsView rows=(TvRowsView)catalogView;JSONArray history=store.history();
         if(history.length()==0){View nav=header.findViewWithTag("Inicio");if(nav!=null)nav.requestFocus();return;}
-        String tag="continue:"+history.optJSONObject(Math.min(index,Math.min(9,history.length()-1))).optString("url");
+        JSONObject next=history.optJSONObject(Math.min(index,Math.min(9,history.length()-1)));if(next==null){View nav=header.findViewWithTag("Inicio");if(nav!=null)nav.requestFocus();return;}String tag="continue:"+next.optString("url");
         main.post(()->{if(!section.equals("Inicio")||catalogView!=rows)return;for(View item:rows.model.items)if(item instanceof TvRowsView.Rail)for(View card:((TvRowsView.Rail)item).model.items)if(tag.equals(card.getTag())){rows.restoreFocus(card);return;}});
     }
     private void clearContinueMenu(LinearLayout field){
@@ -445,7 +446,7 @@ public class MainActivity extends Activity {
     private void warmEpisode(Detail detail,String requested,int token){Source playbackSource=Sources.forUrl(detail.anime().url(),source);String preference=store.serverDefault(playbackSource.id());if(preference.equals("ask")||detail.episodes().isEmpty()||!playbackSource.supportsPreload())return;Episode episode=detail.episodes().get(0);String wanted=requested==null?store.lastEpisode(detail.anime().url()):requested;for(Episode item:detail.episodes())if(item.url().equals(wanted))episode=item;Episode target=episode;String language=store.language();if(warmTask!=null)warmTask.cancel(true);warmTask=preload.submit(()->{try{if(!valid(token))return;List<Server> options=playbackSource.servers(target);if(options.stream().map(Server::language).distinct().count()>1)return;Server choice=options.stream().filter(s->PlaybackLanguages.matches(s.language(),language)&&(preference.equals("auto")||s.name().equals(preference))).findFirst().orElse(null);if(choice!=null&&valid(token))playbackSource.resolve(choice,target.url());}catch(Exception ignored){}});}
     private void refreshHeart(LinearLayout holder,Anime anime) { holder.removeAllViews(); boolean saved=store.isFavorite(anime.url()); View heart=button("",saved?"heart-filled":"heart",()-> { if(store.isFavorite(anime.url())) { new AlertDialog.Builder(this).setTitle("Favoritos").setItems(new String[]{"Cambiar categoría","Quitar de favoritos"},(d,n)-> { if(n==0)chooseCategory(anime,holder); else { store.favorite(anime,"Por defecto",false); refreshHeart(holder,anime); } }).show(); } else chooseCategory(anime,holder); }); if(heart instanceof LinearLayout && ((LinearLayout)heart).getChildAt(0) instanceof TvUi.Icon)((TvUi.Icon)((LinearLayout)heart).getChildAt(0)).tint(saved?0xFFFF4D6D:TvUi.TEXT);if(saved){heart.setBackground(TvUi.background(this,0x33FF4D6D,0x80FF4D6D));heart.setOnFocusChangeListener((v,focused)->{if(focused)v.setBackground(TvUi.gradient(this,0xFF3A2430,0xFF2A1A24,12,TvUi.ACCENT2));else v.setBackground(TvUi.background(this,0x33FF4D6D,0x80FF4D6D));});} heart.setContentDescription(saved?"Anime guardado: gestionar favorito":"Guardar anime en favoritos"); holder.addView(heart); }
     private void chooseCategory(Anime anime,LinearLayout heart) { List<String> names=store.categories(); if(names.size()==1) { store.favorite(anime,"Por defecto",true); refreshHeart(heart,anime); return; } new AlertDialog.Builder(this).setTitle("Guardar en categoría").setItems(names.toArray(new String[0]),(d,n)-> { store.favorite(anime,names.get(n),true); refreshHeart(heart,anime); }).show(); }
-    void play(Detail detail,int index) { String episode=detail.episodes().get(index).url();if(store.position(episode)>0){new AlertDialog.Builder(this).setTitle("Continuar episodio").setMessage("Guardado en "+store.position(episode)/60000+" min").setPositiveButton("Reanudar",(d,w)->launchEpisode(detail,index)).setNegativeButton("Empezar de cero",(d,w)->{store.position(episode,0);launchEpisode(detail,index);}).setNeutralButton("Cancelar",null).show();}else launchEpisode(detail,index); }
+    void play(Detail detail,int index) { String episode=detail.episodes().get(index).url();if(store.position(episode)>0){new AlertDialog.Builder(this).setTitle("Continuar episodio").setMessage("Guardado en "+store.position(episode)/60000+" min").setPositiveButton("Reanudar",(d,w)->launchEpisode(detail,index)).setNegativeButton("Empezar de cero",(d,w)->{store.restartEpisode(episode);launchEpisode(detail,index);}).setNeutralButton("Cancelar",null).show();}else launchEpisode(detail,index); }
     private void launchEpisode(Detail detail,int index) { store.lastEpisode(detail.anime().url(),detail.episodes().get(index).url());store.rememberAnime(detail.anime()); ArrayList<String> urls=new ArrayList<>(),names=new ArrayList<>(); for(Episode e:detail.episodes()) { urls.add(e.url()); names.add(e.name()); } startActivity(new Intent(this,PlayerActivity.class).putExtra("source",Sources.forUrl(detail.anime().url(),source).id()).putExtra("animeUrl",detail.anime().url()).putExtra("title",detail.anime().title()).putStringArrayListExtra("episodes",urls).putStringArrayListExtra("names",names).putExtra("index",index)); }
     private void returnCatalog() { cancelForeground();cancelSuggestions();++requestGeneration; detailView=null; header.setVisibility(View.VISIBLE); finder.setVisibility(section.equals("Catálogo")?View.VISIBLE:View.GONE); content.removeAllViews(); if(catalogView!=null) { if(catalogView.getParent()!=null)((ViewGroup)catalogView.getParent()).removeView(catalogView); content.addView(catalogView,new LinearLayout.LayoutParams(-1,0,1)); if(returnFocus!=null&&catalogView instanceof TvRowsView)((TvRowsView)catalogView).restoreFocus(returnFocus);resumeCatalogPagination();refreshLibrarySections(); } else home(); }
     @Override public boolean dispatchKeyEvent(KeyEvent event){
@@ -472,7 +473,7 @@ public class MainActivity extends Activity {
         else {exitArmed=true;lastBackPress=android.os.SystemClock.elapsedRealtime();main.removeCallbacks(disarmExit);main.postDelayed(disarmExit,EXIT_CONFIRM_MS);message("Pulsa Atrás otra vez para salir");}
     }
     private void showFavorites(){
-        favoriteState=store.favorites().toString();
+        favoriteState=favoritesScreenState();
         JSONArray saved=store.favorites();
         Map<String,Integer> counts=new HashMap<>();for(int n=0;n<saved.length();n++){JSONObject f=saved.optJSONObject(n);if(f!=null)counts.merge(f.optString("category","Por defecto"),1,Integer::sum);}
         LinearLayout body=begin("Favoritos");title(body,"Favoritos","Tu colección · "+saved.length()+(saved.length()==1?" anime guardado":" animes guardados"));LinearLayout categories=shelf(body);

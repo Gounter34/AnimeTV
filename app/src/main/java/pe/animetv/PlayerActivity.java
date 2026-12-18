@@ -76,7 +76,7 @@ public class PlayerActivity extends Activity {
     @Override public void onCreate(Bundle state) {
         super.onCreate(state); ProtectedPages.attach(this); store=new Store(this);source=createSource();
         episodes=getIntent().getStringArrayListExtra("episodes"); names=getIntent().getStringArrayListExtra("names"); index=state==null?getIntent().getIntExtra("index",0):state.getInt("index",0);
-        if(episodes==null || names==null || index<0 || index>=episodes.size()) { finish(); return; }
+        if(episodes==null || names==null || episodes.size()!=names.size() || index<0 || index>=episodes.size()) { finish(); return; }
         getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
         getWindow().getDecorView().setSystemUiVisibility(View.SYSTEM_UI_FLAG_FULLSCREEN|View.SYSTEM_UI_FLAG_HIDE_NAVIGATION|View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY);
         root=new FrameLayout(this); root.setBackgroundColor(Color.BLACK); root.setFocusable(true); setContentView(root);
@@ -228,7 +228,7 @@ public class PlayerActivity extends Activity {
     }
     private static boolean inside(ViewGroup parent,View child){ for(View v=child;v!=null;v=v.getParent() instanceof View?(View)v.getParent():null)if(v==parent)return true; return false; }
     private void restoreActionFocus(){ if(!controlsVisible||actions==null||(seek!=null&&seek.hasFocus()))return; View restore=lastActionTag==null?null:actions.findViewWithTag(lastActionTag); if(restore==null||!restore.isFocusable())restore=playButton; if(restore!=null)restore.requestFocus(); }
-    private void chooseEpisode(){new AlertDialog.Builder(this).setTitle("Episodios").setSingleChoiceItems(names.toArray(new String[0]),index,(dialog,n)->{dialog.dismiss();if(n!=index){if(store.position(episodes.get(n))>0)new AlertDialog.Builder(this).setTitle("Continuar episodio").setPositiveButton("Reanudar",(d,w)->changeEpisode(n)).setNegativeButton("Empezar de cero",(d,w)->{store.position(episodes.get(n),0);changeEpisode(n);}).setNeutralButton("Cancelar",null).show();else changeEpisode(n);}}).show();}
+    private void chooseEpisode(){new AlertDialog.Builder(this).setTitle("Episodios").setSingleChoiceItems(names.toArray(new String[0]),index,(dialog,n)->{dialog.dismiss();if(n!=index){if(store.position(episodes.get(n))>0)new AlertDialog.Builder(this).setTitle("Continuar episodio").setPositiveButton("Reanudar",(d,w)->changeEpisode(n)).setNegativeButton("Empezar de cero",(d,w)->{store.restartEpisode(episodes.get(n));changeEpisode(n);}).setNeutralButton("Cancelar",null).show();else changeEpisode(n);}}).show();}
     private void chooseSpeed(){float[] speeds={.25f,.5f,.75f,1f,1.25f,1.5f,1.75f,2f};String[] labels=new String[speeds.length];int selected=3;for(int n=0;n<speeds.length;n++){labels[n]=speeds[n]==1?"Normal · 1×":speeds[n]+"×";if(speeds[n]==store.speed())selected=n;}new AlertDialog.Builder(this).setTitle("Velocidad de reproducción").setSingleChoiceItems(labels,selected,(dialog,n)->{store.speed(speeds[n]);if(player!=null)player.setPlaybackSpeed(speeds[n]);dialog.dismiss();rebuildActions();showControls(true);}).show();}
     private void chooseResize(){int current=VideoResize.indexOf(store.resizeMode());new AlertDialog.Builder(this).setTitle("Modo de imagen").setSingleChoiceItems(VideoResize.LABELS,current,(dialog,n)->{int mode=VideoResize.MODES[n];store.resizeMode(mode);if(surface!=null)surface.setResizeMode(mode);dialog.dismiss();notice("Imagen: "+VideoResize.label(mode));hideNoticeLater();rebuildActions();showControls(true);}).show();}
     private void playerOptions() {

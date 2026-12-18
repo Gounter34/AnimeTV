@@ -83,7 +83,7 @@ public final class TioAnimeSource implements Source {
         Anime resolved=new Anime(text(hero,"h1.title"),anime.url(),image(hero),type,status);
         List<Episode> episodes=new ArrayList<>();TreeSet<Integer> sorted=new TreeSet<>();for(int n=0;n<numbers.length();n++)if(numbers.getInt(n)>0)sorted.add(numbers.getInt(n));
         for(int number:sorted)episodes.add(new Episode("Episodio "+number,endpoint+"/ver/"+slug+"-"+number,endpoint+"/uploads/thumbs/"+info.getString(0)+".jpg"));
-        List<Genre> genres=new ArrayList<>();for(Element a:hero.select(".genres a[href]")){String genre=HttpUrl.get(a.absUrl("href")).queryParameter("genero");if(genre!=null)genres.add(new Genre(a.text(),genre));}
+        List<Genre> genres=new ArrayList<>();for(Element a:hero.select(".genres a[href]")){HttpUrl genreUrl=HttpUrl.parse(a.absUrl("href"));String genre=genreUrl==null?null:genreUrl.queryParameter("genero");if(genre!=null)genres.add(new Genre(a.text(),genre));}
         Element background=hero.selectFirst("figure.backdrop img[src]");
         return new Detail(resolved,text(hero,".sinopsis"),List.copyOf(episodes),List.copyOf(genres),type,text(hero,".year"),status,background==null?"":background.absUrl("src"));
     });}

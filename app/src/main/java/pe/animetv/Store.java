@@ -74,6 +74,8 @@ public final class Store {
     }
     public int progress(String url) { long d=duration(url);return d>0?(int)Math.min(1000,position(url)*1000/d):0; }
     public void progress(String url,long position,long duration) { if(duration<=0)return; p.edit().putLong("position:"+url,Math.max(0,position)).putLong("duration:"+url,duration).putBoolean("watched:"+url,watched(url)||position>=duration*0.95).apply(); }
+    /** "Empezar de cero": clears saved progress and watched state so replay starts fresh. */
+    public void restartEpisode(String url){if(url==null||url.isBlank())return;p.edit().remove("position:"+url).remove("duration:"+url).remove("watched:"+url).apply();}
     public float score(String url) { return p.getFloat("score:"+url,-1f); }
     public void score(String url,float value) { if(url!=null&&!url.isBlank()&&value>0)p.edit().putFloat("score:"+url,value).apply(); }
     public String newEpisodeLabel(String anime) { return p.getString("new-episode-label:"+anime,""); }
@@ -131,14 +133,14 @@ public final class Store {
         if(image.isBlank())for(int n=0;n<old.length();n++){JSONObject item=old.optJSONObject(n);if(item!=null&&item.optString("url").equals(anime.url())){image=item.optString("image");break;}}
         JSONArray next=new JSONArray();
         try { next.put(new JSONObject().put("title",anime.title()).put("url",anime.url()).put("image",image)); } catch(JSONException ignored) {}
-        for(int n=0;n<old.length() && next.length()<40;n++) if(!old.optJSONObject(n).optString("url").equals(anime.url())) next.put(old.optJSONObject(n));
+        for(int n=0;n<old.length() && next.length()<40;n++){JSONObject item=old.optJSONObject(n);if(item!=null&&!item.optString("url").equals(anime.url()))next.put(item);}
         p.edit().putString("history",next.toString()).apply();
     }
-    public boolean isFavorite(String url) { JSONArray a=favorites(); for(int i=0;i<a.length();i++) if(a.optJSONObject(i).optString("url").equals(url)) return true; return false; }
+    public boolean isFavorite(String url) { JSONArray a=favorites(); for(int i=0;i<a.length();i++){JSONObject item=a.optJSONObject(i);if(item!=null&&item.optString("url").equals(url))return true;} return false; }
     public void favorite(Anime anime, String category, boolean enabled) {
         type(anime.url(),anime.type());
         JSONArray next = new JSONArray(), old=favorites();
-        for(int i=0;i<old.length();i++) if(!old.optJSONObject(i).optString("url").equals(anime.url())) next.put(old.optJSONObject(i));
+        for(int i=0;i<old.length();i++){JSONObject item=old.optJSONObject(i);if(item!=null&&!item.optString("url").equals(anime.url()))next.put(item);}
         if(enabled) try { next.put(new JSONObject().put("title",anime.title()).put("url",anime.url()).put("image",anime.image()).put("category",category)); } catch(JSONException ignored) {}
         p.edit().putString("favorites",next.toString()).apply();
         pruneMetadata();
