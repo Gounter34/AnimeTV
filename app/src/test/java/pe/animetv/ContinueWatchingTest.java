@@ -27,12 +27,14 @@ public class ContinueWatchingTest {
   store.rememberAnime(a);store.progress(episode,1000,1440000);assertTrue(store.watched(episode));assertEquals(0,store.history().length());
   store.rememberAnime(a);assertTrue(store.pruneContinueWatching());assertEquals(0,store.history().length());
  }
- @Test public void continueCardShowsVideoServerAtTopRight()throws Exception{
-  Anime a=item("server-card");String episode=a.url()+"/2";store.rememberAnime(a);store.lastEpisode(a.url(),episode);store.progress(episode,60000,1440000);store.server(episode,"Byse");
+ @Test public void continueCardShowsEpisodeAtTopRight()throws Exception{
+  Anime a=item("episode-card");String episode=a.url()+"/2";store.rememberAnime(a);store.lastEpisode(a.url(),episode);store.lastEpisodeName(a.url(),"Episodio 2");store.progress(episode,60000,1440000);
   LinearLayout body=new LinearLayout(activity);call("continueWatching",new Class<?>[]{LinearLayout.class,org.json.JSONArray.class},body,store.history());
-  FrameLayout card=(FrameLayout)((TvRowsView.Rail)body.getChildAt(0)).model.items.get(0);View badge=card.findViewWithTag("continue-server");assertNotNull(badge);assertEquals(View.VISIBLE,badge.getVisibility());
-  TextView label=(TextView)((android.view.ViewGroup)badge).getChildAt(1);assertEquals("Byse",label.getText().toString());assertEquals(android.view.Gravity.TOP|android.view.Gravity.END,((FrameLayout.LayoutParams)badge.getLayoutParams()).gravity);
+  FrameLayout card=(FrameLayout)((TvRowsView.Rail)body.getChildAt(0)).model.items.get(0);View badge=card.findViewWithTag("continue-episode");assertNotNull(badge);assertEquals(View.VISIBLE,badge.getVisibility());
+  TextView label=(TextView)((android.view.ViewGroup)badge).getChildAt(0);assertEquals("Episodio 2",label.getText().toString());assertEquals(android.view.Gravity.TOP|android.view.Gravity.END,((FrameLayout.LayoutParams)badge.getLayoutParams()).gravity);
   LinearLayout origin=(LinearLayout)card.getChildAt(4);assertEquals(TvUi.dp(activity,12),((FrameLayout.LayoutParams)origin.getLayoutParams()).topMargin);assertEquals(TvUi.dp(activity,12),((FrameLayout.LayoutParams)badge.getLayoutParams()).topMargin);
+  LinearLayout legacy=new LinearLayout(activity);store.rememberAnime(item("legacy"));store.lastEpisode(item("legacy").url(),item("legacy").url()+"/5");call("continueWatching",new Class<?>[]{LinearLayout.class,org.json.JSONArray.class},legacy,store.history());
+  FrameLayout legacyCard=(FrameLayout)((TvRowsView.Rail)legacy.getChildAt(0)).model.items.get(0);assertEquals("Episodio 5",((TextView)((android.view.ViewGroup)legacyCard.findViewWithTag("continue-episode")).getChildAt(0)).getText().toString());
  }
  @Test public void serverPreferencePickerAddsSpacingBetweenServers()throws Exception{
   LinearLayout field=TvUi.setting(activity,"Servidor de AnimeAV1","Automático",()->{});

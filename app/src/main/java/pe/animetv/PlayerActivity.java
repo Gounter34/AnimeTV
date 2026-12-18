@@ -41,7 +41,7 @@ public class PlayerActivity extends Activity {
     private int index,generation=0;
     private final SeekBurst seekBurst=new SeekBurst();
     private long requestedPosition=0,startedAt;
-    private boolean suggested=false,firstFrame=false,controlsVisible=false,foreground=true,leftContinue=false,progressSavedOnce=false;private long lastProgressSave;
+    private boolean suggested=false,firstFrame=false,controlsVisible=false,foreground=true,leftContinue=false,progressSavedOnce=false,seekedIntoEnd=false;private long lastProgressSave;
     private Server activeServer;
     private Server returningServer;
     private Stream activeStream;
@@ -64,8 +64,8 @@ public class PlayerActivity extends Activity {
             if(player!=null) {
                 long duration=player.getDuration(),position=player.getCurrentPosition();
                 if(firstFrame && !player.getCurrentTimeline().isEmpty()) {
-                    boolean boundary=duration>0&&position>=duration*0.95;long nowElapsed=SystemClock.elapsedRealtime();
-                    if(!progressSavedOnce||boundary||nowElapsed-lastProgressSave>=5000L){store.progress(episodes.get(index),position,duration);progressSavedOnce=true;lastProgressSave=nowElapsed;}
+                    boolean boundary=!seekedIntoEnd&&duration>0&&position>=duration*0.95;long nowElapsed=SystemClock.elapsedRealtime();
+                    if(!progressSavedOnce||boundary||nowElapsed-lastProgressSave>=5000L){store.progress(episodes.get(index),position,duration,!seekedIntoEnd);progressSavedOnce=true;lastProgressSave=nowElapsed;}
                     if(boundary){ if(!leftContinue){leftContinue=true;store.removeContinueWatching(animeUrl());} }
                     else if(leftContinue&&duration>0&&position<duration*0.5){leftContinue=false;store.rememberAnime(new Anime(animeTitle(),animeUrl(),""));}
                 }
@@ -78,6 +78,7 @@ public class PlayerActivity extends Activity {
         super.onCreate(state); ProtectedPages.attach(this); adultMode=getIntent().getBooleanExtra("adult",false); store=new Store(this,adultMode,Sources.defaultId(adultMode));source=createSource();
         episodes=getIntent().getStringArrayListExtra("episodes"); names=getIntent().getStringArrayListExtra("names"); index=state==null?getIntent().getIntExtra("index",0):state.getInt("index",0);
         if(episodes==null || names==null || episodes.size()!=names.size() || index<0 || index>=episodes.size()) { finish(); return; }
+        store.lastEpisodeName(animeUrl(),names.get(index));
         getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
         getWindow().getDecorView().setSystemUiVisibility(View.SYSTEM_UI_FLAG_FULLSCREEN|View.SYSTEM_UI_FLAG_HIDE_NAVIGATION|View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY);
         root=new FrameLayout(this); root.setBackgroundColor(Color.BLACK); root.setFocusable(true); setContentView(root);
@@ -93,7 +94,7 @@ public class PlayerActivity extends Activity {
         seek.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
             public void onStartTrackingTouch(SeekBar s) {}
             public void onStopTrackingTouch(SeekBar s) {}
-            public void onProgressChanged(SeekBar s,int value,boolean user) { if(user && player!=null && player.getDuration()>0 && player.isCurrentMediaItemSeekable()) player.seekTo(player.getDuration()*value/1000); }
+            public void onProgressChanged(SeekBar s,int value,boolean user) { if(user && player!=null && player.getDuration()>0 && player.isCurrentMediaItemSeekable()){long target=player.getDuration()*value/1000;noteSeek(player.getCurrentPosition(),target,player.getDuration());player.seekTo(target);} }
         });
         actions=new LinearLayout(this); actions.setGravity(Gravity.CENTER); controls.addView(actions,new LinearLayout.LayoutParams(-1,-2)); root.getViewTreeObserver().addOnGlobalFocusChangeListener((previous,now)->{ if(now!=null&&actions!=null&&now.getTag() instanceof String&&inside(actions,now))lastActionTag=String.valueOf(now.getTag()); }); actionHint=TvUi.text(this,"",13,TvUi.MUTED); actionHint.setGravity(Gravity.CENTER); actionHint.setVisibility(View.GONE);controls.addView(actionHint); showControls(false);
         requestedPosition=store.position(episodes.get(index)); rebuildActions(); loadEpisode(); main.post(ticker);
@@ -105,7 +106,7 @@ public class PlayerActivity extends Activity {
     private void loadEpisode() {
         cancelExtraction();
         updateEpisodeHeading();
-        int token=++generation; startedAt=SystemClock.elapsedRealtime(); suggested=false; lastFailure=""; attempted.clear();retriedServers.clear(); activeServer=null; activeStream=null; servers=List.of(); firstFrame=false; leftContinue=false; progressSavedOnce=false; lastProgressSave=0;
+        int token=++generation; startedAt=SystemClock.elapsedRealtime(); suggested=false; lastFailure=""; attempted.clear();retriedServers.clear(); activeServer=null; activeStream=null; servers=List.of(); firstFrame=false; leftContinue=false; progressSavedOnce=false; lastProgressSave=0; seekedIntoEnd=false;
         releasePlayer(); notice("Buscando servidores…");
         Episode episode=new Episode(names.get(index),episodes.get(index));
         extractionTask=io.submit(()-> { try { List<Server> result=source.servers(episode);
@@ -155,7 +156,7 @@ public class PlayerActivity extends Activity {
     private void blockVideo(Server server,String episode){new VideoExclusions(this).block(server,episode,System.currentTimeMillis());servers=servers.stream().filter(s->!s.equals(server)).toList();store.diagnostic("AV1 sin hardware: alternativa ocultada para este episodio");}
     private String readable(Exception e) { if(e instanceof javax.net.ssl.SSLException)return "No se pudo validar el certificado del servidor. Comprueba fecha y hora de la TV.";if(e instanceof java.net.UnknownHostException)return "No se pudo conectar con el servidor. Revisa la conexión de la TV.";if(e instanceof java.net.SocketTimeoutException)return "El servidor tardó demasiado en responder.";if(e instanceof NumberFormatException||e instanceof org.json.JSONException)return "La fuente devolvió datos inesperados. Prueba con otro servidor.";return e.getMessage()==null?"Fallo de conexión con el servidor":e.getMessage(); }
     private void startStream(Server server,Stream stream) {
-        releasePlayer(); surface.setVisibility(View.VISIBLE); activeServer=server; activeStream=stream; resolvedAt=SystemClock.elapsedRealtime(); firstFrame=false; store.server(episodes.get(index),server.name());
+        releasePlayer(); surface.setVisibility(View.VISIBLE); activeServer=server; activeStream=stream; resolvedAt=SystemClock.elapsedRealtime(); firstFrame=false;
         OkHttpDataSource.Factory http=PlaybackDataSources.upstream(server,stream);
         PlaybackBufferPolicy buffer=PlaybackBufferPolicy.forStream(server.name(),stream.mimeType());
         DefaultLoadControl loadControl=new DefaultLoadControl.Builder().setBufferDurationsMs(buffer.minimum(),buffer.maximum(),buffer.start(),buffer.rebuffer()).setBackBuffer(buffer.backBuffer(),true).setTargetBufferBytes(buffer.bytes()).setPrioritizeTimeOverSizeThresholds(false).build();
@@ -213,7 +214,8 @@ public class PlayerActivity extends Activity {
     private void error(String reason) {
         notice(reason); rebuildActions(); showControls(true);
     }
-    private void rememberPosition() { if(player!=null && firstFrame && !player.getCurrentTimeline().isEmpty()) { requestedPosition=player.getCurrentPosition(); store.progress(episodes.get(index),requestedPosition,player.getDuration()); } }
+    private void rememberPosition() { if(player!=null && firstFrame && !player.getCurrentTimeline().isEmpty()) { requestedPosition=player.getCurrentPosition(); store.progress(episodes.get(index),requestedPosition,player.getDuration(),!seekedIntoEnd); } }
+    private void noteSeek(long from,long target,long duration){ if(duration<=0)return;if(target<duration*0.95)seekedIntoEnd=false;else if(target>from)seekedIntoEnd=true; }
     private void rebuildActions() {
         Object tag=getCurrentFocus()==null?null:getCurrentFocus().getTag();if(tag!=null)lastActionTag=String.valueOf(tag);actions.removeAllViews();
         View spacer=new View(this);actions.addView(spacer,new LinearLayout.LayoutParams(0,1,1));
@@ -257,7 +259,7 @@ public class PlayerActivity extends Activity {
     private void jump(int seconds,boolean ending) {
         if(player==null) { notice("Todavía no hay video preparado."); hideNoticeLater(); return; }
         if(!PlaybackHealth.canSeek(!player.getCurrentTimeline().isEmpty(),player.isCommandAvailable(Player.COMMAND_SEEK_IN_CURRENT_MEDIA_ITEM))) { notice("El video todavía no permite saltar. Prueba cuando termine de cargar."); hideNoticeLater(); return; }
-        long duration=player.getDuration(); long target=PlaybackPolicy.seek(player.getCurrentPosition(),seconds*1000L,duration); player.setSeekParameters(Math.abs(seconds)>=30?SeekParameters.CLOSEST_SYNC:SeekParameters.EXACT); player.seekTo(target); int accumulated=seekBurst.add(seconds,SystemClock.elapsedRealtime());notice((accumulated>0?"+":"")+accumulated+" s"); hideNoticeLater();
+        long duration=player.getDuration();long from=player.getCurrentPosition(); long target=PlaybackPolicy.seek(from,seconds*1000L,duration);noteSeek(from,target,duration); player.setSeekParameters(Math.abs(seconds)>=30?SeekParameters.CLOSEST_SYNC:SeekParameters.EXACT); player.seekTo(target); int accumulated=seekBurst.add(seconds,SystemClock.elapsedRealtime());notice((accumulated>0?"+":"")+accumulated+" s"); hideNoticeLater();
         if(ending && PlaybackPolicy.reachedEnd(target,duration)) suggestNext();
     }
     private void suggestNext() {
@@ -268,7 +270,7 @@ public class PlayerActivity extends Activity {
     private void nextEpisode() { changeEpisode(index+1); }
     private String animeUrl(){return getIntent().getStringExtra("animeUrl");}
     private String animeTitle(){return getIntent().getStringExtra("title");}
-    private void changeEpisode(int target) { if(target<0 || target>=episodes.size())return; rememberPosition(); index=target;store.lastEpisode(animeUrl(),episodes.get(index));store.rememberAnime(new Anime(animeTitle(),animeUrl(),"")); requestedPosition=store.position(episodes.get(index)); showControls(false); loadEpisode(); }
+    private void changeEpisode(int target) { if(target<0 || target>=episodes.size())return; rememberPosition(); index=target;store.lastEpisode(animeUrl(),episodes.get(index));store.lastEpisodeName(animeUrl(),names.get(index));store.rememberAnime(new Anime(animeTitle(),animeUrl(),"")); requestedPosition=store.position(episodes.get(index)); showControls(false); loadEpisode(); }
     private void updateTimeline() { if(player==null||clock==null||seek==null)return;long d=player.getDuration(),p=player.getCurrentPosition();clock.setText(format(p));if(totalClock!=null)totalClock.setText(format(d));if(!seek.isPressed())seek.setProgress(d>0?(int)Math.min(1000,p*1000/d):0); }
     private void scheduleControlsHide(){main.removeCallbacks(hideControls);if(controlsVisible&&foreground&&getWindow().getDecorView().hasWindowFocus())main.postDelayed(hideControls,5000);}
     @Override public void onWindowFocusChanged(boolean focused){super.onWindowFocusChanged(focused);if(focused){restoreActionFocus();scheduleControlsHide();}else main.removeCallbacks(hideControls);}

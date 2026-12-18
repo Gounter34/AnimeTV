@@ -135,6 +135,13 @@ public class PlayerControlTest {
   set("firstFrame",true);position=1430000;((Runnable)get("ticker")).run();
   assertEquals(0,store.history().length());assertTrue(store.watched("https://example.org/2"));assertEquals(1430000,store.position("https://example.org/2"));
  }
+ @Test public void seekingIntoEndZoneDoesNotMarkEpisodeWatched()throws Exception{
+  Store store=(Store)get("store");activity.getIntent().putExtra("animeUrl","https://example.org/anime").putExtra("title","Prueba");
+  store.rememberAnime(new Anime("Prueba","https://example.org/anime","https://example.org/img.jpg"));store.lastEpisode("https://example.org/anime","https://example.org/2");store.progress("https://example.org/2",180000,1500000);
+  set("firstFrame",true);position=60000;Method jump=PlayerActivity.class.getDeclaredMethod("jump",int.class,boolean.class);jump.setAccessible(true);jump.invoke(activity,1400,true);assertEquals(1460000,position);
+  ((Runnable)get("ticker")).run();controller.pause();
+  assertFalse(store.watched("https://example.org/2"));assertEquals(1460000,store.position("https://example.org/2"));assertEquals(1,store.history().length());
+ }
  @Test public void movingToNextEpisodeReappearsInContinueWatchingWithArtwork()throws Exception{
   Store store=(Store)get("store");activity.getIntent().putExtra("animeUrl","https://example.org/anime").putExtra("title","Prueba");
   store.rememberAnime(new Anime("Prueba","https://example.org/anime","https://example.org/img.jpg"));store.lastEpisode("https://example.org/anime","https://example.org/2");

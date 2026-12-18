@@ -77,7 +77,8 @@ public final class Store {
     }
     public int progress(String url) { long d=duration(url);return d>0?(int)Math.min(1000,position(url)*1000/d):0; }
     public boolean finished(String url){ long d=duration(url);return watched(url)||(d>0&&position(url)>=d*0.95); }
-    public void progress(String url,long position,long duration) { if(duration<=0)return; boolean complete=watched(url)||position>=duration*0.95; p.edit().putLong("position:"+url,Math.max(0,position)).putLong("duration:"+url,duration).putBoolean("watched:"+url,complete).apply(); if(complete)removeContinueForEpisode(url); }
+    public void progress(String url,long position,long duration) { progress(url,position,duration,true); }
+    public void progress(String url,long position,long duration,boolean allowComplete) { if(duration<=0)return; boolean complete=watched(url)||(allowComplete&&position>=duration*0.95); p.edit().putLong("position:"+url,Math.max(0,position)).putLong("duration:"+url,duration).putBoolean("watched:"+url,complete).apply(); if(complete)removeContinueForEpisode(url); }
     /** Completed episodes leave "Seguir viendo" even when progress was saved while pausing or leaving playback. */
     public void removeContinueForEpisode(String episodeUrl) {
         if(episodeUrl==null||episodeUrl.isBlank())return;
@@ -126,8 +127,8 @@ public final class Store {
     public void episodeList(boolean value){p.edit().putBoolean("episode-list",value).apply();}
     public String preferredHost() { return p.getString("preferred-host", ""); }
     public void preferredHost(String value) { p.edit().putString("preferred-host", value).apply(); }
-    public String server(String episode) { return episode==null?"":p.getString("server:"+episode,""); }
-    public void server(String episode,String value) { if(episode!=null&&!episode.isBlank()&&value!=null&&!value.isBlank())p.edit().putString("server:"+episode,value).apply(); }
+    public String lastEpisodeName(String anime) { return anime==null?"":p.getString("last-episode-name:"+anime,""); }
+    public void lastEpisodeName(String anime,String name) { if(anime!=null&&!anime.isBlank()&&name!=null&&!name.isBlank())p.edit().putString("last-episode-name:"+anime,name).apply(); }
     public List<String> categories() {
         List<String> out = new ArrayList<>(); out.add("Por defecto");
         try { JSONArray a = new JSONArray(p.getString("categories", "[]")); for(int i=0;i<a.length();i++) out.add(a.getString(i)); } catch(JSONException ignored) {}
