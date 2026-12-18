@@ -1,32 +1,36 @@
 # AnimeTV
 
-Aplicación nativa para Android TV, en fase beta, diseñada para navegar con mando.
+Aplicación nativa para Android TV, diseñada para navegar con mando. Versión estable **1.0.0**.
 
 ## Fuentes incluidas
 
-AnimeAV1, Tioanime, Latanime, AnimeLatinoHD y JKAnime vienen incluidas en el APK. No hay que instalar extensiones ni configurar repositorios. Las correcciones de fuentes se distribuyen mediante nuevas versiones de AnimeTV. Las puntuaciones (★ sobre 10) provienen de AniList y se muestran en las tarjetas y en la ficha cuando están disponibles.
+AnimeAV1, Tioanime, Latanime, AnimeLatinoHD y JKAnime vienen incluidas en el APK. No hay que instalar extensiones ni configurar repositorios. Las correcciones de fuentes se distribuyen mediante nuevas versiones de AnimeTV. Las puntuaciones (★ sobre 10) provienen de AniList, con respaldo en Jikan, y se muestran en las tarjetas y en la ficha cuando están disponibles.
 
 ## Funciones
 
-- Catálogo, búsqueda, filtros, calendario y favoritos. Para salir de la app desde el menú principal hay que pulsar Atrás dos veces en menos de 2,5 s (la primera muestra "Pulsa Atrás otra vez para salir").
-- Nuevos episodios: los favoritos en emisión con un estreno posterior a la última visita aparecen en Inicio ("Nuevos episodios") y con distintivo "NUEVO" en Favoritos; la ficha abre directamente sin diálogo previo y los episodios se listan de más reciente a más antiguo por defecto.
-- Selección de idioma y servidores disponibles por episodio.
-- Seguir viendo con progreso guardado, eliminación manteniendo OK, limpieza desde Ajustes y salida automática del episodio al terminarlo (vuelve si se pasa al siguiente o se retrocede a volver a verlo). Inicio y Favoritos se actualizan al volver de la ficha o reproducción.
-- Lista o miniaturas de episodios, bloques para series largas y orden ascendente/descendente. Mantener OK permite marcar/desmarcar como visto o marcar todos los anteriores; el seleccionado queda sin modificar. Check al extremo derecho en lista e imágenes atenuadas en episodios vistos.
-- Reproductor con calidad disponible, velocidad y saltos configurables mediante el mando. Arriba muestra los botones, otra pulsación enfoca la barra y la siguiente oculta los controles. Se ocultan tras cinco segundos de inactividad sin detener el vídeo; el capítulo aparece separado arriba a la izquierda.
-- Fondos cuando la fuente proporciona imágenes adecuadas y logos de los proveedores.
+- **Interfaz de TV rediseñada** para Inicio, Detalle, Catálogo, Calendario, Favoritos y Ajustes, pensada para navegar con mando. Para salir desde el menú principal hay que pulsar Atrás dos veces en menos de 2,5 s (la primera muestra "Pulsa Atrás otra vez para salir").
+- **Nuevos episodios:** los favoritos en emisión con un estreno posterior a la última visita aparecen en Inicio ("Nuevos episodios") y con distintivo "NUEVO" en Favoritos. La ficha abre directamente sin diálogo previo y los episodios se listan de más reciente a más antiguo por defecto.
+- **Catálogo y búsqueda:** búsqueda por texto o voz, filtros por género, tipo, estado, año y orden, paginación con carga anticipada y caché de secciones.
+- **Ficha completa:** sinopsis, géneros, estado, año, póster, fondo horizontal, puntuación, favorito con categorías y sugerencias de la saga.
+- **Favoritos y Seguir viendo:** categorías editables, eliminación manteniendo OK, limpieza desde Ajustes y salida automática del episodio al terminarlo (vuelve si se pasa al siguiente o se retrocede a volver a verlo). Inicio y Favoritos se actualizan al volver de la ficha o reproducción.
+- **Episodios:** lista compacta o miniaturas, bloques para series largas y orden ascendente/descendente. Mantener OK permite marcar/desmarcar como visto o marcar todos los anteriores; el seleccionado queda sin modificar. Check al extremo derecho en lista e imágenes atenuadas en episodios vistos.
+- **Reproductor:** calidad disponible, idioma, servidor, velocidad y saltos configurables mediante el mando. Arriba muestra los botones, otra pulsación enfoca la barra y la siguiente oculta los controles, que se ocultan tras cinco segundos de inactividad sin detener el vídeo. Incluye teclas multimedia, aviso de carga, modos de imagen (ajustar, recortar, rellenar), guardado de progreso cada cinco segundos y diagnóstico de reproducción.
+- **Ajustes:** audio preferido, velocidad, servidor predeterminado por fuente, tiempos de salto, salida de vídeo alternativa, limpieza de Seguir viendo y diagnóstico.
+- **Rendimiento y estabilidad:** comprobación de nuevos episodios en segundo plano con límite de frecuencia, almacenamiento acotado de metadatos, dibujables de foco reutilizables y caché de imágenes y puertos de red.
 
 ## Descargar e instalar
 
-Descarga los APK desde [Releases](https://github.com/JhonQuenta/AnimeTV/releases). Versión: **0.31.0**, código 44.
+Descarga los APK desde [Releases](https://github.com/JhonQuenta/AnimeTV/releases). Versión estable: **1.0.0**, código 45.
 
 | Archivo | Dispositivo |
 |---|---|
-| [AnimeTV-0.31.0-armeabi-v7a.apk](https://github.com/JhonQuenta/AnimeTV/releases/download/v0.31.0/AnimeTV-0.31.0-armeabi-v7a.apk) | Android TV ARM de 32 bits, incluida Xiaomi TV 4S |
-| [AnimeTV-0.31.0-arm64-v8a.apk](https://github.com/JhonQuenta/AnimeTV/releases/download/v0.31.0/AnimeTV-0.31.0-arm64-v8a.apk) | Android TV con sistema ARM de 64 bits |
-| [AnimeTV-0.31.0-universal.apk](https://github.com/JhonQuenta/AnimeTV/releases/download/v0.31.0/AnimeTV-0.31.0-universal.apk) | Android TV ARM32 o ARM64 |
+| [AnimeTV-1.0.0-armeabi-v7a.apk](https://github.com/JhonQuenta/AnimeTV/releases/download/v1.0.0/AnimeTV-1.0.0-armeabi-v7a.apk) | Android TV ARM de 32 bits, incluida Xiaomi TV 4S |
+| [AnimeTV-1.0.0-arm64-v8a.apk](https://github.com/JhonQuenta/AnimeTV/releases/download/v1.0.0/AnimeTV-1.0.0-arm64-v8a.apk) | Android TV con sistema ARM de 64 bits |
+| [AnimeTV-1.0.0-universal.apk](https://github.com/JhonQuenta/AnimeTV/releases/download/v1.0.0/AnimeTV-1.0.0-universal.apk) | Android TV ARM32 o ARM64 |
 
-Universal significa ARM32 + ARM64: no incluye x86. La arquitectura corresponde al sistema Android, no solo al procesador. SDK mínimo 23 (Android 6). La interfaz requiere Android TV/Leanback; no es una edición para teléfonos. Instalar encima de una versión con el mismo identificador y certificado conserva los datos.
+Universal significa ARM32 + ARM64: no incluye x86. La arquitectura corresponde al sistema Android, no solo al procesador. SDK mínimo 23 (Android 6). La interfaz requiere Android TV/Leanback; no es una edición para teléfonos.
+
+**Firma:** los APK oficiales están firmados con el certificado de desarrollo local del mantenedor, cuya clave privada no se publica. La 1.0.0 no comparte certificado con la 0.31.0, por lo que para instalar sobre esa versión Android pedirá desinstalar primero (se pierden favoritos, progreso y ajustes locales). Para futuras actualizaciones desde 1.0.0 conserva el mismo certificado.
 
 ## Compilar
 
@@ -44,7 +48,7 @@ Para release, configura mediante variables de entorno ANIMETV_KEYSTORE (ruta a t
 ./gradlew assembleRelease -PallAbis=true  # ARM32, ARM64 y universal
 ```
 
-En Windows usa gradlew.bat. Los resultados están en app/build/outputs/apk/. Para tu propia distribución usa un certificado propio y conserva una copia privada: una firma diferente no puede actualizar las instalaciones oficiales existentes. Las entregas actuales conservan el certificado de desarrollo original para permitir actualizar las versiones anteriores; no se proporciona su clave privada.
+En Windows usa gradlew.bat. Los resultados están en app/build/outputs/apk/. Para tu propia distribución usa un certificado propio y conserva una copia privada: una firma diferente no puede actualizar las instalaciones existentes.
 
 ## Arquitectura y comprobaciones
 
@@ -64,6 +68,6 @@ Incluye versión de AnimeTV, dispositivo, versión de Android, fuente, anime, ep
 
 ## Licencia
 
-El código original de AnimeTV se distribuye bajo GPL-3.0-only; ver LICENSE y THIRD_PARTY_NOTICES.md. Los componentes externos conservan sus licencias. Acompañar los APK con AnimeTV-0.31.0-source.zip y AnimeTV-0.31.0-third-party-source.zip. Los logos identifican a sus respectivos proveedores; la licencia del código no concede derechos sobre marcas, imágenes ni vídeos de esos sitios. AnimeTV no aloja vídeos ni está afiliada a las fuentes.
+El código original de AnimeTV se distribuye bajo GPL-3.0-only; ver LICENSE y THIRD_PARTY_NOTICES.md. Los componentes externos conservan sus licencias. El código fuente completo de AnimeTV está disponible en este repositorio bajo la etiqueta de la versión publicada; las dependencias de terceros y sus licencias se detallan en THIRD_PARTY_NOTICES.md. Los logos identifican a sus respectivos proveedores; la licencia del código no concede derechos sobre marcas, imágenes ni vídeos de esos sitios. AnimeTV no aloja vídeos ni está afiliada a las fuentes.
 
 Consulta [PRIVACY.md](PRIVACY.md) para conocer los datos locales y las conexiones externas.
