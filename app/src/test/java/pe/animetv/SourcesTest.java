@@ -6,7 +6,7 @@ import org.robolectric.annotation.Config;
 import static org.junit.Assert.*;
 @RunWith(RobolectricTestRunner.class) @Config(sdk=28)
 public class SourcesTest {
-    @Test public void latanimeRoutesHistoryToItsOriginalProviderAndHasIndependentDefault(){assertEquals("latanime",Sources.forUrl("https://latanime.org/anime/frieren-latino",Sources.create("tioanime")).id());assertEquals("Latanime",Sources.nameForUrl("https://latanime.org/anime/frieren-latino",Sources.create("animeav1")));assertTrue(Sources.ids().contains("latanime"));Store store=new Store(RuntimeEnvironment.getApplication());store.serverDefault("latanime","Lulu");store.serverDefault("tioanime","Voe");assertEquals("Lulu",store.serverDefault("latanime"));assertEquals("Voe",store.serverDefault("tioanime"));}
+    @Test public void latanimeRoutesHistoryToItsOriginalProviderAndHasIndependentDefault(){assertEquals("latanime",Sources.forUrl("https://latanime.org/anime/frieren-latino",Sources.create("tioanime")).id());assertEquals("Latanime",Sources.nameForUrl("https://latanime.org/anime/frieren-latino",Sources.create("animeav1")));assertTrue(Sources.ids().contains("latanime"));Store store=new Store(RuntimeEnvironment.getApplication());store.serverDefault("latanime","Byse");store.serverDefault("tioanime","Voe");assertEquals("Byse",store.serverDefault("latanime"));assertEquals("Voe",store.serverDefault("tioanime"));}
     @Test public void favoritesAndPlaybackResolveOriginalProviderAfterSwitch(){
         assertEquals("animeav1",Sources.forUrl("https://animeav1.com/media/test",Sources.create("tioanime")).id());assertEquals("tioanime",Sources.forUrl("https://tioanime.com/anime/test",Sources.create("animeav1")).id());assertSame(Sources.create("tioanime"),Sources.create("tioanime"));
     }

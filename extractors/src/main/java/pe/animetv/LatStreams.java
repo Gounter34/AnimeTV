@@ -35,10 +35,6 @@ final class LatStreams {
     static String packedVideo(Document document){for(Element script:document.select("script")){
         String unpacked=PackedScript.decode(script.data());String file=NativeStreams.mp4uploadUrl(unpacked);if(!file.isBlank())return file;
     }return "";}
-    static Stream lulu(String url,String episode)throws Exception {
-        Document document=Jsoup.parse(NativeStreams.get(url,episode),url);String direct=packedVideo(document);if(direct.isBlank())throw new IOException("Lulu: vídeo eliminado o enlace no disponible");
-        return new Stream(direct,url,direct.contains(".m3u8")?"application/x-mpegURL":"video/mp4");
-    }
     static Stream filemoon(String url,String episode)throws Exception {
         Page p=page(url,episode);
         if(p.document().title().contains("Byse")||p.document().select("script[src*=/assets/index-]").size()>0)return ByseStreams.resolve(p.url(),episode);

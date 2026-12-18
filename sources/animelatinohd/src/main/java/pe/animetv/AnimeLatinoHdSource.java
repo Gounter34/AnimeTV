@@ -74,8 +74,8 @@ public final class AnimeLatinoHdSource implements Source {
         JSONArray players=NextPage.find(document(episode.url()),"anime","players").getJSONArray("players");List<Server> out=new ArrayList<>();
         for(int n=0;n<players.length();n++){JSONObject p=players.getJSONObject(n);String name=p.optString("server_name"),url=p.optString("bridge_url"),language=audio(p.optString("language"));if(Set.of("Delta","Epsilon").contains(name)&&bridge(url)&&!language.isBlank()&&p.optBoolean("show_desktop",true))out.add(new Server(name,url,language));}return List.copyOf(out);
     });}
-    /** Recognises Byse and Lulu hosting families when their public mirror domain rotates. */
-    static String provider(String host){String h=host==null?"":host.toLowerCase(Locale.ROOT);return h.matches("(?:byse[a-z0-9-]*|lulu[a-z0-9-]*|luplay[a-z0-9-]*)\\.(?:com|co|to|net|site|org|xyz|cc|top|vip|online|io|me|tv|live)")?h.startsWith("byse")?"Byse":"Lulu":"";}
+    /** Recognises Byse hosting mirrors when their public domain rotates. */
+    static String provider(String host){String h=host==null?"":host.toLowerCase(Locale.ROOT);return h.matches("byse[a-z0-9-]*\\.(?:com|co|to|net|site|org|xyz|cc|top|vip|online|io|me|tv|live)")?"Byse":"";}
     static String embedded(String html,String bridge)throws Exception {
         for(Element iframe:Jsoup.parse(html,bridge).select("iframe[src]")){String url=iframe.absUrl("src");HttpUrl u=HttpUrl.parse(url);if(u==null||!u.isHttps()||provider(u.host()).isEmpty())continue;return url;}throw new IOException("AnimeLatinoHD: alojamiento del servidor no disponible");
     }

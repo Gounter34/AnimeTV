@@ -20,7 +20,6 @@ public class LatStreamsTest {
         }
     }
     @Test public void missingDoodDataFailsClearly()throws Exception{try{LatStreams.doodPath("Video not found");fail();}catch(IOException expected){assertTrue(expected.getMessage().contains("eliminado"));}}
-    @Test public void luluPackedDictionaryProducesRealHlsAndNoAdUrl()throws Exception{String direct=LatStreams.packedVideo(Jsoup.parse(fixture("lulu")));assertTrue(direct.startsWith("https://cdn"));assertTrue(direct.contains("master.m3u8"));}
     @Test public void mixdropSupportsProtocolRelativePackedStream()throws Exception {String url=LatStreams.mixdropUrl(fixture("mixdrop"));assertTrue(url.startsWith("https://"));assertTrue(url.contains("mxcontent.net"));assertTrue(url.contains(".mp4"));}
     @Test public void realDoodFixtureHasPassPath()throws Exception{assertTrue(LatStreams.doodPath(fixture("dood")).startsWith("/pass_md5/"));}
     @Test public void dnsFallbackParsesOnlySuccessfulIpAnswers()throws Exception{var addresses=LatanimeDns.addresses("latanime.org",new JSONObject("{\"Status\":0,\"Answer\":[{\"type\":5,\"data\":\"alias.invalid\"},{\"type\":1,\"data\":\"104.21.74.227\"}]}"));assertEquals(1,addresses.size());assertEquals("latanime.org",addresses.get(0).getHostName());}

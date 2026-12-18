@@ -43,7 +43,7 @@ public class LatanimeSourceTest {
         fixture("episode-new");List<Server> items=source.servers(new Episode("27",server.url("/ver/azul-castellano-episodio-27").toString()));assertEquals(List.of("Dsvplay","Byse","Mega","Mixdrop","Voe","MP4Upload"),items.stream().map(Server::name).toList());assertTrue(items.stream().allMatch(s->s.language().equals("DUB")));
     }
     @Test public void oldEpisodesRetainPriorityHostsAndExcludeParkedListeamed()throws Exception {
-        fixture("episode-old");List<Server> items=source.servers(new Episode("1",server.url("/ver/frieren-latino-episodio-1").toString()));assertEquals(List.of("Filemoon","Mega","Vide0","Lulu","Mixdrop","Voe","MP4Upload"),items.stream().map(Server::name).toList());
+        fixture("episode-old");List<Server> items=source.servers(new Episode("1",server.url("/ver/frieren-latino-episodio-1").toString()));assertEquals(List.of("Filemoon","Mega","Mixdrop","Voe","MP4Upload"),items.stream().map(Server::name).toList());
     }
     @Test public void namesComeFromHostAndCannotBeSpoofed()throws Exception {
         assertEquals("Voe",LatanimeSource.serverName("https://voe.sx/e/x"));assertEquals("",LatanimeSource.serverName("https://voe.sx.attacker.test/e/x"));assertEquals("",LatanimeSource.serverName("http://voe.sx/e/x"));

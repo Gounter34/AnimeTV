@@ -24,7 +24,7 @@ public final class PackedScript {
             token.appendTail(out); return out.toString();
         } catch(RuntimeException malformed) { return script; }
     }
-    /** Iterative quoted-literal reader avoids regex recursion on large Lulu dictionaries. */
+    /** Iterative quoted-literal reader avoids regex recursion on large packed dictionaries. */
     private static final class Reader {
         final String source;int position;
         Reader(String source,int position){this.source=source;this.position=position;}

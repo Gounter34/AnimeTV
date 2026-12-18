@@ -28,7 +28,7 @@ graph TD
 |---|---|
 | `app` | Activities, TV UI, preferencias, favoritos, Seguir viendo, reproducción, búfer, compatibilidad de vídeo, caché de imágenes y sugerencias |
 | `source-core` | Contrato `Models.Source`, modelos, HTTP común, cachés de consultas, parsers, filtros y utilidades de audio/texto/orden de servidores |
-| `extractors` | Entrada pública `StreamExtractors.resolve`; protocolos compartidos de Voe, MP4Upload, Byse, Mega, YourUpload, Zilla/HLS, Lulu, Filemoon, Mixdrop, Streamwish y las variantes existentes |
+| `extractors` | Entrada pública `StreamExtractors.resolve`; protocolos compartidos de Voe, MP4Upload, Byse, Mega, YourUpload, Zilla/HLS, Filemoon, Mixdrop, Streamwish y las variantes existentes |
 | `sources:animeav1` | Catálogo, ficha, episodios y referencias de servidores de AnimeAV1 |
 | `sources:tioanime` | Adaptador de Tioanime |
 | `sources:latanime` | Adaptador de Latanime y agrupación de doblajes |

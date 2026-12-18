@@ -22,7 +22,7 @@ public final class LatanimeSource implements Source {
     private final Map<String,LinkedHashMap<String,Anime>> audioSeeds=new LinkedHashMap<>(96,.75f,true);
     public LatanimeSource(){this("https://latanime.org");}
     LatanimeSource(String endpoint){this.endpoint=endpoint;}
-    public List<String> defaultServers(){return List.of("Dsvplay","Filemoon","Vide0","Lulu","Voe","Byse","MP4Upload","Mixdrop","Do7go","Mega");}
+    public List<String> defaultServers(){return List.of("Dsvplay","Filemoon","Voe","Byse","MP4Upload","Mixdrop","Mega");}
     public boolean supportsPreload(){return true;}
     public String id(){return "latanime";}
     public String name(){return "Latanime";}
@@ -161,10 +161,7 @@ public final class LatanimeSource implements Source {
     }
     static String serverName(String url){HttpUrl u=HttpUrl.parse(url);if(u==null||!u.isHttps())return "";String h=u.host();return switch(h){
         case "playmogo.com","dsvplay.com"->"Dsvplay";
-        case "vide0.net"->"Vide0";
-        case "do7go.com"->"Do7go";
         case "filemoon.sx","filemoon.to","filemoon.in"->"Filemoon";
-        case "luluvdoo.com","luluvdo.com","lulustream.com"->"Lulu";
         case "bysekoze.com","byse.sx","byse.in"->"Byse";
         case "voe.sx"->"Voe";
         case "mp4upload.com","www.mp4upload.com"->"MP4Upload";
