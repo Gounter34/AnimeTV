@@ -84,4 +84,4 @@ tasks.withType(Test).configureEach {
 
 tasks.withType(JavaCompile).configureEach { options.encoding = 'UTF-8' }
 
-tasks.withType(Test).configureEach { systemProperty 'animetv.previewDir', rootProject.file('../redesign-verification').absolutePath }
+tasks.withType(Test).configureEach { def previewDir = providers.gradleProperty('preview').isPresent() ? rootProject.file('../redesign-verification') : layout.buildDirectory.dir('previews').get().asFile; systemProperty 'animetv.previewDir', previewDir.absolutePath }
