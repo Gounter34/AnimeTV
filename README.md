@@ -52,7 +52,7 @@ En Windows usa gradlew.bat. Los resultados están en app/build/outputs/apk/. Par
 
 ## Arquitectura y comprobaciones
 
-Bibliotecas de fuente, extractores compartidos y contratos en source-core. Interfaz, reproductor e historial permanecen en app. Ver ARCHITECTURE.md. La última comprobación aprobó 373 pruebas y lint no encontró errores. Las pruebas usan Robolectric; no sustituyen una prueba física con mando y reproducción en la TV.
+Bibliotecas de fuente, extractores compartidos y contratos en source-core. Interfaz, reproductor e historial permanecen en app. Ver ARCHITECTURE.md. La última comprobación aprobó 374 pruebas y lint no encontró errores. Las pruebas usan Robolectric; no sustituyen una prueba física con mando y reproducción en la TV.
 
 ## Limitaciones conocidas
 

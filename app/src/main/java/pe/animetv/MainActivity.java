@@ -86,6 +86,8 @@ public class MainActivity extends Activity {
     };
     private final Map<String,List<Runnable>> scoreWaiters=new HashMap<>();
     void showRating(TextView view,float score){String value=String.format(Locale.ROOT,"%.1f",score);view.setText("★ "+value);view.setContentDescription("Puntuación "+value+" de 10");view.setVisibility(View.VISIBLE);}
+    /** Starts rating lookup while cards are being built so visible cards find it sooner. */
+    void prefetchScore(String url,String title){if(store.score(url)>0||!Sources.realUrl(url,adultMode)||title==null||title.isBlank()||scoreWaiters.containsKey(url))return;requestScore(url,title,()->{});}
     /** One AniList lookup per anime URL, shared by every visible card and the detail screen. */
     void requestScore(String url,String title,Runnable onDone){
         if(store.score(url)>0){onDone.run();return;}
@@ -441,7 +443,7 @@ public class MainActivity extends Activity {
         }catch(Exception ignored){}android.graphics.Bitmap bitmap=result;main.post(()->{if(pendingImages.get(key)!=targets)return;pendingImages.remove(key);artworkTasks.remove(key);if(isDestroyed())return;if(bitmap!=null){for(ImageView target:targets)target.postOnAnimation(()->{if(!isDestroyed()&&target.isAttachedToWindow()&&key.equals(artworkKeys.get(target)))target.setImageBitmap(bitmap);});}else if(onError!=null)onError.run();});}));
     }
     private void showDetail(Anime anime) {
-        cancelForeground();cancelSuggestions();int token=++requestGeneration; header.setVisibility(View.GONE); finder.setVisibility(View.GONE); content.removeAllViews();TvRowsView rows=new TvRowsView(this);LinearLayout panel=rows.model;detailView=rows;rows.setBackgroundColor(TvUi.BG);rows.grid.setPadding(dp(24),dp(10),dp(24),0);rows.grid.setClipToPadding(false);content.addView(rows,new LinearLayout.LayoutParams(-1,-1)); TextView loading=text("Cargando "+anime.title()+"…",22);loading.setTextColor(TvUi.MUTED);loading.setPadding(dp(10),dp(18),dp(4),dp(8)); panel.addView(loading);
+        prefetchScore(anime.url(),anime.title());cancelForeground();cancelSuggestions();int token=++requestGeneration; header.setVisibility(View.GONE); finder.setVisibility(View.GONE); content.removeAllViews();TvRowsView rows=new TvRowsView(this);LinearLayout panel=rows.model;detailView=rows;rows.setBackgroundColor(TvUi.BG);rows.grid.setPadding(dp(24),dp(10),dp(24),0);rows.grid.setClipToPadding(false);content.addView(rows,new LinearLayout.LayoutParams(-1,-1)); TextView loading=text("Cargando "+anime.title()+"…",22);loading.setTextColor(TvUi.MUTED);loading.setPadding(dp(10),dp(18),dp(4),dp(8)); panel.addView(loading);
         foregroundTask=io.submit(()-> { try { Detail detail=Sources.forUrl(anime.url(),source,adultMode).detail(anime);String latestEpisode=detail.episodes().isEmpty()?"":detail.episodes().get(detail.episodes().size()-1).url();main.post(()-> { if(!valid(token))return; store.markLatestSeen(anime.url(),latestEpisode,detail.status()); panel.removeAllViews(); renderDetail(panel,detail,token);warmEpisode(detail,null,token); }); } catch(Exception e) { main.post(()-> { if(valid(token)) { loading.setText("No se pudo cargar: "+e.getMessage()); panel.addView(button("Reintentar","retry",()->showDetail(anime))); } }); } });
     }
     private void addDetailHeader(LinearLayout panel,LinearLayout hero,String backdrop){addDetailHeader(panel,hero,backdrop,"","");}

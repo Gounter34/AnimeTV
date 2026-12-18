@@ -42,6 +42,16 @@ public class ExternalBackdropsTest {
             assertEquals(1,server.getRequestCount());
         }
     }
+    @Test public void scoresJapaneseAndEnglishTitlesWithoutStrippingNonLatinCharacters()throws Exception{
+        try(MockWebServer server=new MockWebServer()){
+            server.start();
+            server.enqueue(new MockResponse().setBody("{\"data\":{\"Page\":{\"media\":[{\"title\":{\"romaji\":\"Shingeki no Kyojin Test\",\"english\":\"Attack on Titan Test\",\"native\":\"進撃の巨人テスト\"},\"bannerImage\":null,\"averageScore\":85}]}}}"));
+            server.enqueue(new MockResponse().setBody("{\"data\":{\"Page\":{\"media\":[{\"title\":{\"romaji\":\"Shingeki no Kyojin Test\",\"english\":\"Attack on Titan Test EN\",\"native\":\"進撃の巨人テスト\"},\"bannerImage\":null,\"averageScore\":86}]}}}"));
+            String endpoint=server.url("/graphql").toString(),jikan=server.url("/jikan").toString();
+            assertEquals(8.5,ExternalBackdrops.meta("進撃の巨人テスト",endpoint,jikan).score(),0.0001);
+            assertEquals(8.6,ExternalBackdrops.meta("Attack on Titan Test EN",endpoint,jikan).score(),0.0001);
+        }
+    }
     @Test public void queriesAniListByTitleAndFallsBackToFamilyName()throws Exception{
         try(MockWebServer server=new MockWebServer()){
             server.start();

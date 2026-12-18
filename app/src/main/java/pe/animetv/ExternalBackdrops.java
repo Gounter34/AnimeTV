@@ -90,7 +90,7 @@ final class ExternalBackdrops {
         return best;
     }
     private static boolean containsLoose(String a,String b){int shorter=Math.min(a.length(),b.length());if(shorter<12)return false;for(int n=0;n+12<=a.length();n++)if(b.contains(a.substring(n,n+12)))return true;return false;}
-    private static String normalize(String value){return value==null?"":value.toLowerCase(java.util.Locale.ROOT).replaceAll("[^a-z0-9]+","");}
+    private static String normalize(String value){return value==null?"":java.text.Normalizer.normalize(value,java.text.Normalizer.Form.NFKC).toLowerCase(java.util.Locale.ROOT).replaceAll("[^\\p{L}\\p{N}]+","");}
     private static Meta parseMedia(JSONObject media){
         if(media==null)return new Meta("",0);
         String banner=media.optString("bannerImage","");if(!banner.startsWith("https://"))banner="";
