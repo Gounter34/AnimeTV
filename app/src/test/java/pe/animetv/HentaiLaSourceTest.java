@@ -45,7 +45,7 @@ public class HentaiLaSourceTest {
             <html><body><script>episode:{id:1};embeds:{SUB:[{server:"VIP",url:"https://cdn.dotanborito.net/play/x"},{server:"Voe",url:"https://voe.sx/e/ok"},{server:"YourUpload",url:"https://www.yourupload.com/embed/y"},{server:"StreamWish",url:"https://ghbrisk.com/e/x"},{server:"MP4Upload",url:"https://www.mp4upload.com/embed-z.html"},{server:"Mega",url:"https://mega.nz/embed/abc#key"}],LAT:[{server:"Voe",url:"https://voe.sx/e/lat"}]},downloads:{SUB:[]}}</script></body></html>
             """);
         List<Server> servers=source.servers(new Episode("1",server.url("/media/test/1").toString()));
-        assertEquals(List.of("VIP","Voe","Voe","YourUpload","MP4Upload","Streamwish","Mega"),servers.stream().map(Server::name).toList());assertEquals(List.of("SUB","SUB","LAT","SUB","SUB","SUB","SUB"),servers.stream().map(Server::language).toList());
+        assertEquals(List.of("VIP","Voe","Voe","MP4Upload","Mega","Streamwish","YourUpload"),servers.stream().map(Server::name).toList());assertEquals(List.of("SUB","SUB","LAT","SUB","SUB","SUB","SUB"),servers.stream().map(Server::language).toList());
         Stream vip=source.resolve(new Server("VIP","https://cdn.dotanborito.net/play/2999c1fb71262964266405a934f1eebe","SUB"),"ep");assertEquals("https://cdn.dotanborito.net/m3u8/2999c1fb71262964266405a934f1eebe",vip.url());assertEquals("application/x-mpegURL",vip.mimeType());
         try{source.resolve(new Server("Netu","https://hqq.ac/e/x","SUB"),"ep");fail();}catch(IOException expected){assertTrue(expected.getMessage().contains("servidor no disponible"));}
         try{source.servers(new Episode("1",server.url("/media/broken/1").toString()));fail();}catch(IOException expected){assertNotNull(expected.getMessage());}

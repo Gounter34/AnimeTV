@@ -30,7 +30,7 @@ public final class JkAnimeSource implements Source {
     private final TimedCache<List<Filter>> filterCache=new TimedCache<>(1,3600000);
     public JkAnimeSource(){this("https://jkanime.net",new HttpPages());}
     JkAnimeSource(String endpoint,Pages pages){this.endpoint=endpoint;this.pages=pages;}
-    public List<String> defaultServers(){return List.of("Desu","Magi","Voe","Streamwish","Mixdrop","MP4Upload","Filemoon","Doodstream","Mega");}
+    public List<String> defaultServers(){return List.of("Voe","Filemoon","Desu","Magi","Mega","MP4Upload","Mixdrop","Streamwish","Doodstream");}
     public String id(){return "jkanime";}public String name(){return "JKAnime";}public String baseUrl(){return endpoint;}
     private Document document(String url)throws Exception{Document d=Jsoup.parse(pages.get(url),url);if(d.title().toLowerCase(Locale.ROOT).contains("just a moment"))throw new IOException("JKAnime requiere verificación web");return d;}
     private static String text(Element e,String css){Element found=e.selectFirst(css);return found==null?"":found.text();}

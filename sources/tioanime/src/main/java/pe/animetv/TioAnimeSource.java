@@ -19,7 +19,7 @@ public final class TioAnimeSource implements Source {
     private static final TimedCache<Stream> STREAMS=new TimedCache<>(8,90000);
     public TioAnimeSource(){this("https://tioanime.com");}
     TioAnimeSource(String endpoint){this.endpoint=endpoint;}
-    public List<String> defaultServers(){return List.of("Voe","YourUpload","Mega");}
+    public List<String> defaultServers(){return List.of("Mega","YourUpload","Voe");}
     public boolean supportsPreload(){return true;}
     public String id(){return "tioanime";}
     public String name(){return "Tioanime";}
@@ -122,7 +122,7 @@ public final class TioAnimeSource implements Source {
             if(parsed==null||!parsed.isHttps())continue;String host=parsed.host();
             if(name.equals("Voe")&&host.equals("voe.sx")||name.equals("YourUpload")&&(host.equals("www.yourupload.com")||host.equals("yourupload.com"))||name.equals("Mega")&&host.equals("mega.nz"))out.add(new Server(name,url,"SUB"));
         }catch(JSONException malformed){throw new IOException("Tioanime: datos de servidores inválidos",malformed);}
-        out.sort(Comparator.comparingInt(s->SourceServers.rank(s.name())));return List.copyOf(out);
+        out.sort(Comparator.comparingInt(s->SourceServers.rank("tioanime",s.name())));return List.copyOf(out);
     });}
     public Stream resolve(Server server,String episode)throws Exception{
         return STREAMS.get(server.url()+"|"+episode,()->StreamExtractors.resolve(server,episode));

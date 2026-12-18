@@ -22,7 +22,7 @@ public final class LatanimeSource implements Source {
     private final Map<String,LinkedHashMap<String,Anime>> audioSeeds=new LinkedHashMap<>(96,.75f,true);
     public LatanimeSource(){this("https://latanime.org");}
     LatanimeSource(String endpoint){this.endpoint=endpoint;}
-    public List<String> defaultServers(){return List.of("Dsvplay","Filemoon","Voe","Byse","MP4Upload","Mixdrop","Mega");}
+    public List<String> defaultServers(){return List.of("MP4Upload","Filemoon","Mega","Dsvplay","Mixdrop","Voe","Byse");}
     public boolean supportsPreload(){return true;}
     public String id(){return "latanime";}
     public String name(){return "Latanime";}

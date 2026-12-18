@@ -147,7 +147,7 @@ public final class AnimeAv1Source implements Source {
                 if((name.equals("Voe")||name.equals("Byse")||name.equals("MP4Upload")||name.equals("HLS")&&ZillaStreams.supports(url)) && url.startsWith("https://"))out.add(new Server(name,url,language));
             }
         }
-        return out.stream().distinct().sorted(Comparator.comparingInt(s->SourceServers.rank(s.name()))).collect(java.util.stream.Collectors.toList());
+        return out.stream().distinct().sorted(Comparator.comparingInt(s->SourceServers.rank("animeav1",s.name()))).collect(java.util.stream.Collectors.toList());
     }
     public Stream resolve(Server server,String episodeUrl) throws Exception {
         if(!server.name().equals("Voe")&&!server.name().equals("Byse")&&!server.name().equals("MP4Upload")&&!server.name().equals("HLS"))throw new java.io.IOException("Servidor no disponible: "+server.name());

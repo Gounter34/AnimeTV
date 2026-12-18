@@ -19,7 +19,7 @@ public final class HentaiJkSource implements Source {
     HentaiJkSource(String endpoint){this.endpoint=endpoint.replaceAll("/+$","");}
     public String id(){return "hentaijk";}public String name(){return "HentaiJK";}
     public String baseUrl(){return endpoint;}
-    public List<String> defaultServers(){return List.of("Voe","Mega","Streamwish","Mixdrop","MP4Upload","Filemoon");}
+    public List<String> defaultServers(){return List.of("Voe","Filemoon","MP4Upload","Mixdrop","Streamwish","Mega");}
     public boolean needsCardMetadata(){return false;}
     private Document document(String url)throws Exception{
         Request request=new Request.Builder().url(url).header("User-Agent",SourceNetwork.USER_AGENT).header("Accept","text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8").header("Accept-Language","es-ES,es;q=0.9").header("Referer",endpoint+"/").build();
@@ -85,7 +85,7 @@ public final class HentaiJkSource implements Source {
         JSONArray rows;try{rows=new JSONArray(block.group(1));}catch(JSONException invalid){throw new IOException("HentaiJK: servidores inválidos",invalid);}
         LinkedHashMap<String,Server> out=new LinkedHashMap<>();
         for(int n=0;n<rows.length();n++){JSONObject row=rows.optJSONObject(n);if(row==null)continue;String name=serverName(row.optString("server",""));if(name.isBlank())continue;String remote=row.optString("remote","");String url;try{url=new String(Base64.getDecoder().decode(remote),StandardCharsets.UTF_8).trim();}catch(IllegalArgumentException invalid){continue;}HttpUrl parsed=HttpUrl.parse(url);if(parsed==null||!parsed.isHttps())continue;out.putIfAbsent(name+"|"+url,new Server(name,url,"SUB"));}
-        return out.values().stream().sorted(Comparator.comparingInt(s->SourceServers.rank(s.name()))).toList();
+        return out.values().stream().sorted(Comparator.comparingInt(s->SourceServers.rank("hentaijk",s.name()))).toList();
     });}
     static String serverName(String raw){return switch(raw.toLowerCase(Locale.ROOT)){case "mega"->"Mega";case "streamwish"->"Streamwish";case "voe"->"Voe";case "mixdrop"->"Mixdrop";case "mp4upload"->"MP4Upload";case "filemoon"->"Filemoon";default->"";};}
     public Stream resolve(Server server,String episode)throws Exception{if(!defaultServers().contains(server.name()))throw new IOException("HentaiJK: servidor no disponible: "+server.name());return streams.get(server.url()+"|"+server.language()+"|"+episode,()->StreamExtractors.resolve(server,episode));}

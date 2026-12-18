@@ -24,7 +24,7 @@ public final class HentaiLaSource implements Source {
     public String id(){return "hentaila";}
     public String name(){return "HentaiLA";}
     public String baseUrl(){return endpoint;}
-    public List<String> defaultServers(){return List.of("VIP","Voe","Streamwish","YourUpload","MP4Upload","Mega");}
+    public List<String> defaultServers(){return List.of("VIP","Voe","MP4Upload","Mega","Streamwish","YourUpload");}
     public boolean needsCardMetadata(){return false;}
 
     private Request request(String url){return new Request.Builder().url(url).header("User-Agent",SourceNetwork.USER_AGENT).header("Accept","text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8").header("Accept-Language","es-ES,es;q=0.9").header("Referer",endpoint+"/").build();}
@@ -106,7 +106,7 @@ public final class HentaiLaSource implements Source {
         LinkedHashMap<String,Server> out=new LinkedHashMap<>();Matcher language=Pattern.compile("([A-Za-z]+):\\[(.*?)\\]",Pattern.DOTALL).matcher(embeds.group(1));
         while(language.find()){String code=language(language.group(1));if(code==null)continue;Matcher servers=Pattern.compile("server:\"((?:\\\\.|[^\"])*)\",url:\"((?:\\\\.|[^\"])*)\"").matcher(language.group(2));
             while(servers.find()){String name=serverName(unescapeJs(servers.group(1)));if(name.isBlank())continue;String url=unescapeJs(servers.group(2));HttpUrl parsed=HttpUrl.parse(url);if(parsed==null||!parsed.isHttps())continue;out.putIfAbsent(name+"|"+url+"|"+code,new Server(name,url,code));}}
-        return out.values().stream().sorted(Comparator.comparingInt(s->SourceServers.rank(s.name()))).toList();
+        return out.values().stream().sorted(Comparator.comparingInt(s->SourceServers.rank("hentaila",s.name()))).toList();
     }
     static String serverName(String value){return switch(value.toLowerCase(Locale.ROOT)){case "vip"->"VIP";case "voe"->"Voe";case "streamwish"->"Streamwish";case "yourupload"->"YourUpload";case "mp4upload"->"MP4Upload";case "mega"->"Mega";default->"";};}
     static String language(String value){return switch(value.toUpperCase(Locale.ROOT)){case "SUB","JAP"->"SUB";case "LAT","LATINO"->"LAT";case "CAST","CASTELLANO","ESP","ESPANOL"->"CAST";case "DUB","DOBLAJE"->"DUB";default->null;};}
