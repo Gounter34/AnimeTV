@@ -20,4 +20,25 @@ public class ContinueWatchingTest {
  @Test public void realContinueCardsExposeLongPressMenu()throws Exception{Anime a=item("one");store.rememberAnime(a);LinearLayout body=new LinearLayout(activity);call("continueWatching",new Class<?>[]{LinearLayout.class,org.json.JSONArray.class},body,store.history());TvRowsView.Rail rail=(TvRowsView.Rail)body.getChildAt(0);View card=rail.model.items.get(0);assertTrue(card.isLongClickable());assertTrue(card.performLongClick());Dialog d=org.robolectric.shadows.ShadowDialog.getLatestDialog();assertNotNull(choices(d).findViewWithTag("continue-remove"));d.dismiss();}
  @Test public void originalHeldReleaseCannotConfirmRemoval()throws Exception{Anime a=item("one");store.rememberAnime(a);call("removeContinueMenu",new Class<?>[]{Anime.class,int.class,boolean.class},a,0,true);Dialog d=org.robolectric.shadows.ShadowDialog.getLatestDialog();choices(d).findViewWithTag("continue-remove").requestFocus();assertTrue(d.dispatchKeyEvent(key(KeyEvent.ACTION_DOWN,3)));assertTrue(d.dispatchKeyEvent(key(KeyEvent.ACTION_UP,0)));assertEquals(1,store.history().length());assertTrue(d.isShowing());choices(d).findViewWithTag("continue-remove").performClick();assertEquals(0,store.history().length());}
  @Test public void cleanOptionIsInPlaybackSettings()throws Exception{call("settings",new Class<?>[]{});Field field=MainActivity.class.getDeclaredField("catalogView");field.setAccessible(true);TvRowsView rows=(TvRowsView)field.get(activity);LinearLayout dashboard=(LinearLayout)rows.model.items.get(1);TvRowsView options=(TvRowsView)dashboard.getChildAt(1);View clean=options.model.items.stream().filter(v->"continue-clear-setting".equals(v.getTag())).findFirst().orElseThrow();assertTrue(clean.isFocusable());clean.performClick();Dialog d=org.robolectric.shadows.ShadowDialog.getLatestDialog();assertNotNull(choices(d).findViewWithTag("continue-clear-confirm"));d.dismiss();}
+ @Test public void completedEpisodeLeavesContinueWatchingAndLegacyEntriesArePruned(){
+  Anime a=item("completed");String episode=a.url()+"/1";store.rememberAnime(a);store.lastEpisode(a.url(),episode);store.progress(episode,180000,1440000);
+  assertEquals(1,store.history().length());assertFalse(store.watched(episode));
+  store.progress(episode,1368000,1440000);assertTrue(store.watched(episode));assertEquals(0,store.history().length());
+  store.rememberAnime(a);store.progress(episode,1000,1440000);assertTrue(store.watched(episode));assertEquals(0,store.history().length());
+  store.rememberAnime(a);assertTrue(store.pruneContinueWatching());assertEquals(0,store.history().length());
+ }
+ @Test public void continueCardShowsVideoServerAtTopRight()throws Exception{
+  Anime a=item("server-card");String episode=a.url()+"/2";store.rememberAnime(a);store.lastEpisode(a.url(),episode);store.progress(episode,60000,1440000);store.server(episode,"Byse");
+  LinearLayout body=new LinearLayout(activity);call("continueWatching",new Class<?>[]{LinearLayout.class,org.json.JSONArray.class},body,store.history());
+  FrameLayout card=(FrameLayout)((TvRowsView.Rail)body.getChildAt(0)).model.items.get(0);View badge=card.findViewWithTag("continue-server");assertNotNull(badge);assertEquals(View.VISIBLE,badge.getVisibility());
+  TextView label=(TextView)((android.view.ViewGroup)badge).getChildAt(1);assertEquals("Byse",label.getText().toString());assertEquals(android.view.Gravity.TOP|android.view.Gravity.END,((FrameLayout.LayoutParams)badge.getLayoutParams()).gravity);
+  LinearLayout origin=(LinearLayout)card.getChildAt(4);assertEquals(TvUi.dp(activity,12),((FrameLayout.LayoutParams)origin.getLayoutParams()).topMargin);assertEquals(TvUi.dp(activity,12),((FrameLayout.LayoutParams)badge.getLayoutParams()).topMargin);
+ }
+ @Test public void serverPreferencePickerAddsSpacingBetweenServers()throws Exception{
+  LinearLayout field=TvUi.setting(activity,"Servidor de AnimeAV1","Automático",()->{});
+  call("serverPreferencePicker",new Class<?>[]{String.class,LinearLayout.class},"animeav1",field);
+  Dialog d=org.robolectric.shadows.ShadowDialog.getLatestDialog();LinearLayout options=choices(d);
+  for(int n=0;n<options.getChildCount();n++){View item=options.getChildAt(n);LinearLayout.LayoutParams size=(LinearLayout.LayoutParams)item.getLayoutParams();assertTrue(size.topMargin>0||size.bottomMargin>0);}
+  d.dismiss();
+ }
 }

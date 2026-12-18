@@ -76,7 +76,21 @@ public final class Store {
         edit.apply();
     }
     public int progress(String url) { long d=duration(url);return d>0?(int)Math.min(1000,position(url)*1000/d):0; }
-    public void progress(String url,long position,long duration) { if(duration<=0)return; p.edit().putLong("position:"+url,Math.max(0,position)).putLong("duration:"+url,duration).putBoolean("watched:"+url,watched(url)||position>=duration*0.95).apply(); }
+    public boolean finished(String url){ long d=duration(url);return watched(url)||(d>0&&position(url)>=d*0.95); }
+    public void progress(String url,long position,long duration) { if(duration<=0)return; boolean complete=watched(url)||position>=duration*0.95; p.edit().putLong("position:"+url,Math.max(0,position)).putLong("duration:"+url,duration).putBoolean("watched:"+url,complete).apply(); if(complete)removeContinueForEpisode(url); }
+    /** Completed episodes leave "Seguir viendo" even when progress was saved while pausing or leaving playback. */
+    public void removeContinueForEpisode(String episodeUrl) {
+        if(episodeUrl==null||episodeUrl.isBlank())return;
+        JSONArray old=history(),kept=new JSONArray();boolean changed=false;
+        for(int n=0;n<old.length();n++){JSONObject item=old.optJSONObject(n);if(item!=null&&episodeUrl.equals(lastEpisode(item.optString("url")))){changed=true;continue;}if(item!=null)kept.put(item);else changed=true;}
+        if(changed){p.edit().putString("history",kept.toString()).apply();pruneMetadata();}
+    }
+    /** Drops legacy entries whose last episode is already watched or past 95%. */
+    public boolean pruneContinueWatching() {
+        JSONArray old=history(),kept=new JSONArray();boolean changed=false;
+        for(int n=0;n<old.length();n++){JSONObject item=old.optJSONObject(n);if(item==null){changed=true;continue;}String last=lastEpisode(item.optString("url"));if(!last.isBlank()&&finished(last)){changed=true;continue;}kept.put(item);}
+        if(changed){p.edit().putString("history",kept.toString()).apply();pruneMetadata();}return changed;
+    }
     /** "Empezar de cero": clears saved progress and watched state so replay starts fresh. */
     public void restartEpisode(String url){if(url==null||url.isBlank())return;p.edit().remove("position:"+url).remove("duration:"+url).remove("watched:"+url).apply();}
     public float score(String url) { return p.getFloat("score:"+url,-1f); }
@@ -112,6 +126,8 @@ public final class Store {
     public void episodeList(boolean value){p.edit().putBoolean("episode-list",value).apply();}
     public String preferredHost() { return p.getString("preferred-host", ""); }
     public void preferredHost(String value) { p.edit().putString("preferred-host", value).apply(); }
+    public String server(String episode) { return episode==null?"":p.getString("server:"+episode,""); }
+    public void server(String episode,String value) { if(episode!=null&&!episode.isBlank()&&value!=null&&!value.isBlank())p.edit().putString("server:"+episode,value).apply(); }
     public List<String> categories() {
         List<String> out = new ArrayList<>(); out.add("Por defecto");
         try { JSONArray a = new JSONArray(p.getString("categories", "[]")); for(int i=0;i<a.length();i++) out.add(a.getString(i)); } catch(JSONException ignored) {}
