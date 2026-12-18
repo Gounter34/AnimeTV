@@ -87,6 +87,13 @@ public class SourceArtworkTest {
             android.graphics.drawable.BitmapDrawable drawable=(android.graphics.drawable.BitmapDrawable)SourceBrand.icon(context,id,40).getDrawable();assertTrue(id,drawable.getBitmap().getWidth()>=50);assertTrue(id,drawable.getBitmap().getHeight()>=50);
         }
     }
+    @Test public void adultSourceLogosUseHighResolutionIcons(){
+        android.content.Context context=RuntimeEnvironment.getApplication();
+        for(String id:List.of("hentaila","hentaijk","hentaitk","123av")){
+            android.graphics.drawable.BitmapDrawable drawable=(android.graphics.drawable.BitmapDrawable)SourceBrand.icon(context,id,40).getDrawable();
+            assertTrue(id,drawable.getBitmap().getWidth()>=200);assertTrue(id,drawable.getBitmap().getHeight()>=200);
+        }
+    }
     @Test public void backdropHasIndependentImageAndDoesNotChangePosterSizeOrUseEpisodeOne()throws Exception{
         var controller=Robolectric.buildActivity(TvScreenTest.FakeActivity.class).setup();MainActivity activity=controller.get();
         try{
