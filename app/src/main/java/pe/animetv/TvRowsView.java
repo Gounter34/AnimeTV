@@ -21,6 +21,7 @@ final class TvRowsView extends FrameLayout {
         grid.setClipChildren(false);grid.setClipToPadding(false);grid.setItemAnimator(null);
         grid.setWindowAlignment(BaseGridView.WINDOW_ALIGN_BOTH_EDGE);
         grid.setWindowAlignmentOffsetPercent(50);grid.setItemAlignmentOffsetPercent(50);
+        grid.setFocusDrawingOrderEnabled(false);
         // Leanback uses aligned focus scrolling by default.
         grid.setFocusable(true);grid.setDescendantFocusability(FOCUS_AFTER_DESCENDANTS);
     }

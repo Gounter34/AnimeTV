@@ -19,6 +19,7 @@ public final class TvUi {
             refreshFocus(view);
         });
     }
+    private static final java.util.Set<String> NAVIGATION_TAGS=java.util.Set.of("Inicio","Catálogo","Calendario","Favoritos","Ajustes");
     private static final java.util.Map<View,android.graphics.drawable.Drawable[]> FOCUS_CACHE=new java.util.WeakHashMap<>();
     private static android.graphics.drawable.Drawable focusDrawable(View view,int state,java.util.function.Supplier<GradientDrawable> factory){
         android.graphics.drawable.Drawable[] slots=FOCUS_CACHE.get(view);if(slots==null){slots=new android.graphics.drawable.Drawable[8];FOCUS_CACHE.put(view,slots);}if(slots[state]==null)slots[state]=factory.get();return slots[state];
@@ -31,7 +32,7 @@ public final class TvUi {
             view.setBackground(focusDrawable(view,focused?1:0,()->{if(focused)return gradient(c,0xFF223248,0xFF16202E,18,ACCENT2);GradientDrawable off=background(c,0xE0141B26,0x22FFFFFF);off.setCornerRadius(dp(c,18));return off;}));return;
         }
         String tag=view.getTag() instanceof String?(String)view.getTag():"";
-        boolean navigation=java.util.List.of("Inicio","Catálogo","Calendario","Favoritos","Ajustes").contains(tag)||tag.startsWith("settings-category:");
+        boolean navigation=NAVIGATION_TAGS.contains(tag)||tag.startsWith("settings-category:");
         if(navigation)view.setBackground(focusDrawable(view,state,()->{GradientDrawable pill=selected?gradient(c,0x552E8BFF,0x102E8BFF,36,focused?0xCC66CCFF:0x4066CCFF):background(c,focused?0x332E8BFF:BG,focused?0xCC66CCFF:0);pill.setCornerRadius(dp(c,36));return pill;}));
         else view.setBackground(focusDrawable(view,state,()->selected?gradient(c,0xFF3D9BFF,0xFF1E6BF0,26,focused?ACCENT2:0):background(c,focused?0xFF263445:0xFF1B2433,focused?ACCENT2:0x1FFFFFFF)));
         if(navigation&&view instanceof LinearLayout){LinearLayout item=(LinearLayout)view;if(item.getChildAt(0) instanceof Icon)((Icon)item.getChildAt(0)).tint(selected||focused?ACCENT2:MUTED);if(item.getChildAt(1) instanceof TextView)((TextView)item.getChildAt(1)).setTextColor(selected||focused?TEXT:MUTED);}
@@ -72,10 +73,7 @@ public final class TvUi {
         @Override public int getOpacity(){return PixelFormat.TRANSLUCENT;}
     }
     public static class RoundedCard extends FrameLayout {
-        private final Path clip=new Path();
         public RoundedCard(Context context){super(context);}
-        @Override protected void onSizeChanged(int w,int h,int oldw,int oldh){super.onSizeChanged(w,h,oldw,oldh);clip.reset();float radius=dp(getContext(),16);clip.addRoundRect(new RectF(getPaddingLeft(),getPaddingTop(),w-getPaddingRight(),h-getPaddingBottom()),radius,radius,Path.Direction.CW);}
-        @Override protected void dispatchDraw(Canvas canvas){int saved=canvas.save();canvas.clipPath(clip);super.dispatchDraw(canvas);canvas.restoreToCount(saved);}
     }
     public static class PosterCard extends RoundedCard {
         public PosterCard(Context context){super(context);setClipToOutline(true);}
