@@ -50,10 +50,13 @@ public final class AnimeLatinoHdSource implements Source {
     });}
     public Detail detail(Anime item)throws Exception{return details.get(item.url(),()->parseDetail(item,document(item.url())));}
     private Detail parseDetail(Anime item,Document document)throws Exception {
-        JSONObject data=NextPage.find(document,"anime","episodes"),a=data.getJSONObject("anime");Anime resolved=anime(a);String year=a.optString("aired");if(year.length()>=4)year=year.substring(0,4);else year="";
+        try{return parseDetailData(item,NextPage.find(document,"anime","episodes"));}catch(IOException clean){throw clean;}catch(Exception malformed){throw new IOException("AnimeLatinoHD: ficha incompleta o inválida",malformed);}
+    }
+    private Detail parseDetailData(Anime item,JSONObject data)throws Exception {
+        JSONObject a=data.getJSONObject("anime");Anime resolved=anime(a);String year=a.optString("aired");if(year.length()>=4)year=year.substring(0,4);else year="";
         JSONObject related=data.optJSONObject("relations");List<Anime> links=new ArrayList<>();if(related!=null)for(String key:List.of("prequel","sequel","related")){JSONArray list=related.optJSONArray(key);if(list!=null)for(int n=0;n<list.length();n++){JSONObject entry=list.optJSONObject(n);if(entry!=null&&entry.has("name")&&entry.has("slug"))links.add(anime(entry));}}relations.put(item.url(),List.copyOf(links));
         List<Genre> genres=new ArrayList<>();for(String slug:a.optString("genres").split(","))if(!slug.isBlank()){String label=slug.replace('-',' ');genres.add(new Genre(Character.toUpperCase(label.charAt(0))+label.substring(1),slug));}
-        TreeMap<Double,Episode> ordered=new TreeMap<>();JSONArray eps=data.getJSONArray("episodes");for(int n=0;n<eps.length();n++){JSONObject e=eps.getJSONObject(n);String number=e.get("number").toString();ordered.put(Double.parseDouble(number),new Episode("Episodio "+number,endpoint+"/ver/"+a.getString("slug")+"/"+number,image(a.optString("banner"),"w780")));}
+        TreeMap<Double,Episode> ordered=new TreeMap<>();JSONArray eps=data.getJSONArray("episodes");for(int n=0;n<eps.length();n++){JSONObject e=eps.getJSONObject(n);String number=e.get("number").toString();if(!number.matches("\\d+(?:\\.\\d+)?"))throw new IOException("AnimeLatinoHD: número de episodio inválido");double order=Double.parseDouble(number);if(!Double.isFinite(order))throw new IOException("AnimeLatinoHD: número de episodio inválido");ordered.put(order,new Episode("Episodio "+number,endpoint+"/ver/"+a.getString("slug")+"/"+number,image(a.optString("banner"),"w780")));}
         return new Detail(resolved,a.optString("overview"),List.copyOf(ordered.values()),List.copyOf(genres),resolved.type(),year,resolved.status(),image(a.optString("banner"),"w1280"));
     }
     public List<Anime> related(Detail detail)throws Exception {return relations.get(detail.anime().url(),()->{detail(detail.anime());return List.of();});}

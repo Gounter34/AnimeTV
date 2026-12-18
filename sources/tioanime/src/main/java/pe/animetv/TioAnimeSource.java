@@ -35,7 +35,7 @@ public final class TioAnimeSource implements Source {
     static JSONArray array(String script,String key)throws Exception{
         String literal=JsData.array(script,key);
         if(literal.isEmpty()&&!Pattern.compile("\\b"+Pattern.quote(key)+"\\s*=\\s*\\[\\s*]").matcher(script).find())throw new IOException("Tioanime: faltan datos de "+key);
-        return new JSONArray("["+literal+"]");
+        try{return new JSONArray("["+literal+"]");}catch(JSONException malformed){throw new IOException("Tioanime: datos de "+key+" inválidos",malformed);}
     }
     private final TimedCache<List<Anime>> listingCache=new TimedCache<>(16,120000);
     public List<Anime> catalog(String query,int page,Map<String,String> filters)throws Exception {
@@ -69,7 +69,7 @@ public final class TioAnimeSource implements Source {
         return List.copyOf(out);
     });}
     public Detail detail(Anime anime)throws Exception{return details.get(anime.url(),()->{
-        HttpUrl animeUrl=HttpUrl.get(anime.url());
+        HttpUrl animeUrl=HttpUrl.parse(anime.url());if(animeUrl==null)throw new IOException("Tioanime: enlace de anime inválido");
         if(animeUrl.encodedPath().equals("/directorio")&&animeUrl.queryParameter("calendarCover")!=null){
             String cover=animeUrl.queryParameter("calendarCover");
             Anime canonical=catalog(anime.title(),1,Map.of()).stream().filter(a->a.image().endsWith("/"+cover+".jpg")).findFirst().orElseThrow(()->new IOException("Tioanime: no se encontró la ficha del anime programado"));
@@ -77,12 +77,12 @@ public final class TioAnimeSource implements Source {
         }
         Document d=document(anime.url());Element hero=d.selectFirst("article.anime-single");
         if(hero==null)throw new IOException("Tioanime: ficha no disponible");
-        JSONArray info=array(scripts(d),"anime_info"),numbers=array(scripts(d),"episodes");
+        JSONArray info=array(scripts(d),"anime_info"),numbers=array(scripts(d),"episodes");if(info.length()<2||info.optString(0).isBlank())throw new IOException("Tioanime: ficha incompleta");
         String slug=info.getString(1),type=switch(text(hero,".meta [class^=anime-type]")){case "TV"->"Serie";case "Pelicula","Película"->"Película";case "Ova","OVA"->"OVA";case "Especial"->"Especial";default->text(hero,".meta [class^=anime-type]");};
         String rawStatus=text(hero,".status").toLowerCase(Locale.ROOT),status=rawStatus.contains("emisi")?"En emisión":rawStatus.contains("final")?"Finalizado":rawStatus.contains("proxi")||rawStatus.contains("próxi")?"Próximamente":"";
         Anime resolved=new Anime(text(hero,"h1.title"),anime.url(),image(hero),type,status);
-        List<Episode> episodes=new ArrayList<>();TreeSet<Integer> sorted=new TreeSet<>();for(int n=0;n<numbers.length();n++)if(numbers.getInt(n)>0)sorted.add(numbers.getInt(n));
-        for(int number:sorted)episodes.add(new Episode("Episodio "+number,endpoint+"/ver/"+slug+"-"+number,endpoint+"/uploads/thumbs/"+info.getString(0)+".jpg"));
+        List<Episode> episodes=new ArrayList<>();TreeSet<Integer> sorted=new TreeSet<>();for(int n=0;n<numbers.length();n++)try{int value=numbers.getInt(n);if(value>0)sorted.add(value);}catch(JSONException invalid){throw new IOException("Tioanime: lista de episodios inválida",invalid);}
+        for(int number:sorted)episodes.add(new Episode("Episodio "+number,endpoint+"/ver/"+slug+"-"+number,endpoint+"/uploads/thumbs/"+info.optString(0)+".jpg"));
         List<Genre> genres=new ArrayList<>();for(Element a:hero.select(".genres a[href]")){HttpUrl genreUrl=HttpUrl.parse(a.absUrl("href"));String genre=genreUrl==null?null:genreUrl.queryParameter("genero");if(genre!=null)genres.add(new Genre(a.text(),genre));}
         Element background=hero.selectFirst("figure.backdrop img[src]");
         return new Detail(resolved,text(hero,".sinopsis"),List.copyOf(episodes),List.copyOf(genres),type,text(hero,".year"),status,background==null?"":background.absUrl("src"));
@@ -116,12 +116,12 @@ public final class TioAnimeSource implements Source {
     }
     public List<Server> servers(Episode episode)throws Exception{return SERVERS.get(episode.url(),()->{
         JSONArray videos=array(scripts(document(episode.url())),"videos");List<Server> out=new ArrayList<>();
-        for(int n=0;n<videos.length();n++){
+        for(int n=0;n<videos.length();n++)try{
             JSONArray video=videos.getJSONArray(n);String name=switch(video.getString(0).toLowerCase(Locale.ROOT)){case "voe"->"Voe";case "yourupload"->"YourUpload";case "mega"->"Mega";default->"";};
             String url=video.getString(1);HttpUrl parsed=HttpUrl.parse(url);
             if(parsed==null||!parsed.isHttps())continue;String host=parsed.host();
             if(name.equals("Voe")&&host.equals("voe.sx")||name.equals("YourUpload")&&(host.equals("www.yourupload.com")||host.equals("yourupload.com"))||name.equals("Mega")&&host.equals("mega.nz"))out.add(new Server(name,url,"SUB"));
-        }
+        }catch(JSONException malformed){throw new IOException("Tioanime: datos de servidores inválidos",malformed);}
         out.sort(Comparator.comparingInt(s->SourceServers.rank(s.name())));return List.copyOf(out);
     });}
     public Stream resolve(Server server,String episode)throws Exception{

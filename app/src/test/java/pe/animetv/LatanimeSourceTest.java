@@ -26,6 +26,10 @@ public class LatanimeSourceTest {
     @Test public void filtersOfferAudioGenresAndDoNotIncludeFalsePlaceholder()throws Exception {
         fixture("catalog");List<Filter> filters=source.filters();assertEquals(4,filters.size());Filter genres=filters.stream().filter(f->f.key().equals("genre")).findFirst().orElseThrow();assertTrue(genres.values().containsAll(List.of("latino","castellano","romance")));assertFalse(genres.values().contains("false"));assertSame(filters,source.filters());
     }
+    @Test public void invalidEpisodeLinksFailWithCleanMessage()throws Exception{
+        java.lang.reflect.Method number=LatanimeSource.class.getDeclaredMethod("episodeNumber",String.class);number.setAccessible(true);
+        for(String bad:List.of("not a url","https://latanime.org/ver/foo-episodio-999999999999999999999")){try{number.invoke(source,bad);fail();}catch(java.lang.reflect.InvocationTargetException wrapped){assertTrue(wrapped.getCause() instanceof IOException);assertTrue(wrapped.getCause().getMessage().contains("Latanime:"));}}
+    }
     @Test public void detailUsesActualAscendingEpisodesAndDistinctThumbnails()throws Exception {
         fixture("detail");Detail d=source.detail(new Anime("",server.url("/anime/azul").toString(),""));assertEquals("La Caja Azul Castellano",d.anime().title());assertEquals(27,d.episodes().size());assertEquals("2024",d.year());assertEquals("Finalizado",d.status());assertEquals(6,d.genres().size());assertTrue(d.description().startsWith("Taiki"));assertEquals("Episodio 1",d.episodes().get(0).name());assertEquals("Episodio 27",d.episodes().get(26).name());assertNotEquals(d.episodes().get(0).image(),d.episodes().get(1).image());assertSame(d,source.detail(d.anime()));
     }

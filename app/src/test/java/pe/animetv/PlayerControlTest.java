@@ -142,6 +142,11 @@ public class PlayerControlTest {
   assertEquals(1,store.history().length());assertEquals("https://example.org/anime",store.history().optJSONObject(0).optString("url"));assertEquals("https://example.org/img.jpg",store.history().optJSONObject(0).optString("image"));
   assertEquals("https://example.org/3",store.lastEpisode("https://example.org/anime"));
  }
+ @Test public void unexpectedSourceDataIsShownInSpanish()throws Exception{
+  Method readable=PlayerActivity.class.getDeclaredMethod("readable",Exception.class);readable.setAccessible(true);
+  String message=String.valueOf(readable.invoke(activity,new NumberFormatException("For input string: \"x\"")));
+  assertTrue(message.contains("datos inesperados"));assertFalse(message.contains("For input string"));
+ }
  @Test public void choosingStartFromScratchClearsWatchedStateAndProgress()throws Exception{
   Store store=(Store)get("store");String url="https://example.org/3";store.progress(url,960,1000);assertTrue(store.watched(url));
   Method choose=PlayerActivity.class.getDeclaredMethod("chooseEpisode");choose.setAccessible(true);choose.invoke(activity);

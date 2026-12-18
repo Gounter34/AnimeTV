@@ -65,8 +65,8 @@ public final class LatanimeSource implements Source {
     }
     private static String cleanTitle(String title){return title.replaceFirst("(?i)\\s+(?:latino|castellano)$","");}
     private String groupUrl(String key){return endpoint+"/anime/"+key+"?animetvAudio=all";}
-    private String slug(String url){List<String> parts=HttpUrl.get(url).pathSegments();return parts.get(parts.size()-1);}
-    private boolean grouped(String url){return "all".equals(HttpUrl.get(url).queryParameter("animetvAudio"));}
+    private String slug(String url){HttpUrl parsed=HttpUrl.parse(url);if(parsed==null)return "";List<String> parts=parsed.pathSegments();return parts.isEmpty()?"":parts.get(parts.size()-1);}
+    private boolean grouped(String url){HttpUrl parsed=HttpUrl.parse(url);return parsed!=null&&"all".equals(parsed.queryParameter("animetvAudio"));}
     private Anime groupAnime(Anime anime){
         String key=seriesKey(slug(anime.url())),url=groupUrl(key);
         synchronized(audioSeeds){audioSeeds.computeIfAbsent(url,k->new LinkedHashMap<>()).put(anime.url(),anime);while(audioSeeds.size()>96)audioSeeds.remove(audioSeeds.keySet().iterator().next());}
@@ -117,7 +117,7 @@ public final class LatanimeSource implements Source {
             return new Detail(new Anime(cleanTitle(primary.anime().title()),anime.url(),primary.anime().image(),primary.type(),primary.status()),primary.description(),List.copyOf(episodes.values()),primary.genres(),primary.type(),primary.year(),primary.status(),primary.backdrop());
         });
     }
-    private static int episodeNumber(String url)throws IOException {Matcher m=Pattern.compile("-episodio-(\\d+)$").matcher(HttpUrl.get(url).encodedPath());if(!m.find())throw new IOException("Latanime: número de episodio inválido");return Integer.parseInt(m.group(1));}
+    private static int episodeNumber(String url)throws IOException {HttpUrl parsed=HttpUrl.parse(url);if(parsed==null)throw new IOException("Latanime: enlace de episodio inválido");Matcher m=Pattern.compile("-episodio-(\\d+)$").matcher(parsed.encodedPath());if(!m.find())throw new IOException("Latanime: número de episodio inválido");try{return Integer.parseInt(m.group(1));}catch(NumberFormatException invalid){throw new IOException("Latanime: número de episodio inválido",invalid);}}
     private String episodeGroup(String url)throws IOException {String key=slug(url).replaceFirst("-episodio-\\d+$","");episodeNumber(url);return groupUrl(seriesKey(key));}
     private Map<String,Episode> episodeVersions(String url)throws Exception {
         Map<String,Episode> out=new LinkedHashMap<>();int number=episodeNumber(url);for(Detail detail:versions(episodeGroup(url)))for(Episode episode:detail.episodes())if(episodeNumber(episode.url())==number)out.put(SourceAudio.fromTitle(detail.anime().title()),episode);return out;
@@ -129,7 +129,7 @@ public final class LatanimeSource implements Source {
         String cover=image(d.selectFirst(".serieimgficha")),kind=anime.type().isBlank()?type(title):anime.type(),year="";Matcher y=Pattern.compile("\\b(?:19|20)\\d{2}\\b").matcher(text(info,".span-tiempo"));if(y.find())year=y.group();
         List<Genre> genres=new ArrayList<>();for(Element a:info.select("a[href*=/genero/]")){HttpUrl u=HttpUrl.parse(a.absUrl("href"));if(u!=null&&!u.pathSegments().isEmpty())genres.add(new Genre(a.text(),u.pathSegments().get(u.pathSegments().size()-1)));}
         TreeMap<Integer,Episode> episodes=new TreeMap<>();for(Element a:info.select("a[href*=/ver/]:has(.cap-layout)")){
-            String url=a.absUrl("href");Matcher n=Pattern.compile("-episodio-(\\d+)$").matcher(HttpUrl.get(url).encodedPath());if(n.find())episodes.put(Integer.parseInt(n.group(1)),new Episode("Episodio "+n.group(1),url,image(a)));
+            String url=a.absUrl("href");HttpUrl parsed=HttpUrl.parse(url);if(parsed==null)continue;Matcher n=Pattern.compile("-episodio-(\\d+)$").matcher(parsed.encodedPath());if(n.find())try{int number=Integer.parseInt(n.group(1));episodes.put(number,new Episode("Episodio "+number,url,image(a)));}catch(NumberFormatException invalid){throw new IOException("Latanime: número de episodio inválido",invalid);}
         }
         List<Episode> ordered=List.copyOf(episodes.values());
         return new Detail(new Anime(title,anime.url(),cover,kind,status),text(info,"p.my-2.opacity-75"),ordered,List.copyOf(genres),kind,year,status,sharedArtwork(ordered));
@@ -149,7 +149,7 @@ public final class LatanimeSource implements Source {
     }
     public List<RecentEpisode> recent()throws Exception {
         List<RecentEpisode> out=new ArrayList<>();for(Element a:document(endpoint+"/").select("a[href*=/ver/]:has(.imgrec)")){
-            String url=a.absUrl("href");Matcher n=Pattern.compile("/ver/(.+)-episodio-(\\d+)$").matcher(HttpUrl.get(url).encodedPath());if(!n.find())continue;
+            String url=a.absUrl("href");HttpUrl parsed=HttpUrl.parse(url);if(parsed==null)continue;Matcher n=Pattern.compile("/ver/(.+)-episodio-(\\d+)$").matcher(parsed.encodedPath());if(!n.find())continue;
             String title=text(a,".info h2").replaceFirst("^Episodio\\s+\\d+\\s*-\\s*","");String thumb=image(a);
             out.add(new RecentEpisode(new Anime(title,endpoint+"/anime/"+n.group(1),thumb,"Serie",""),new Episode("Episodio "+n.group(2),url,thumb),text(a,".span-tiempo")));
         }Map<String,RecentEpisode> combined=new LinkedHashMap<>();for(RecentEpisode r:out){Anime group=groupAnime(r.anime());int number=episodeNumber(r.episode().url());String key=seriesKey(slug(group.url()));String url=endpoint+"/ver/"+key+"-episodio-"+number+"?animetvAudio=all";combined.putIfAbsent(url,new RecentEpisode(group,new Episode(r.episode().name(),url,r.episode().image()),r.published()));}return List.copyOf(combined.values());

@@ -44,6 +44,10 @@ public class TioAnimeSourceTest {
     @Test public void changedOrMissingVideoDataFailsClearly()throws Exception{
         server.enqueue(new MockResponse().setBody("<html><script>var advertisement=[];</script></html>"));try{source.servers(new Episode("2",server.url("/ver/missing-2").toString()));fail();}catch(IOException expected){assertTrue(expected.getMessage().contains("videos"));}
     }
+    @Test public void malformedDetailDataFailsWithCleanMessage()throws Exception{
+        server.enqueue(new MockResponse().setBody("<article class='anime-single'></article><script>var anime_info=[\"thumb\",\"slug\"]; var episodes=[1 2];</script>"));
+        try{source.detail(new Anime("x",server.url("/anime/x").toString(),""));fail();}catch(IOException expected){assertTrue(expected.getMessage().contains("episodes"));assertTrue(expected.getMessage().contains("válidos")||expected.getMessage().contains("v�lidos"));assertFalse(expected.getMessage().contains("Expected value"));}
+    }
     @Test public void foreignHostCannotMasqueradeAsSupportedProvider()throws Exception{
         server.enqueue(new MockResponse().setBody("<script>var videos=[[\"Mega\",\"https://example.com/file/123\",0,0]];</script>"));assertTrue(source.servers(new Episode("1",server.url("/ver/foreign-1").toString())).isEmpty());
     }
