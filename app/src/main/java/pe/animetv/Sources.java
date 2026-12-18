@@ -6,7 +6,7 @@ final class Sources {
     private Sources(){}
     private static final String ADULT_PLACEHOLDER_ID="adult";
     private static final Map<String,Source> REGISTRY=register(new AnimeAv1Source(),new TioAnimeSource(),new LatanimeSource(),new AnimeLatinoHdSource(),new JkAnimeSource());
-    private static final Map<String,Source> ADULT_REGISTRY=register(new HentaiLaSource());
+    private static final Map<String,Source> ADULT_REGISTRY=register(new HentaiLaSource(),new HentaiJkSource(),new HentaiTkSource(),new Av123Source());
     private static final Source ADULT_PLACEHOLDER=new Source(){
         public String id(){return ADULT_PLACEHOLDER_ID;}
         public String name(){return "Modo +18";}

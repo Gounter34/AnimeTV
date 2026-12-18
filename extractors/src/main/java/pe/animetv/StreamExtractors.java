@@ -19,6 +19,7 @@ public final class StreamExtractors {
         case "Streamwish"->JkStreams.streamwish(server.url(),referer);
         case "Desu","Magi","Desuka"->JkStreams.own(server.url(),referer);
         case "VIP"->VipStreams.resolve(server.url());
+        case "123AV"->T4EmbedStreams.resolve(server.url());
         default->throw new IOException("Extractor no disponible: "+server.name());
     };}
 }
