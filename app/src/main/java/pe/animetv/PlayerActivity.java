@@ -23,7 +23,8 @@ public class PlayerActivity extends Activity {
     private Future<?> extractionTask;
     private void cancelExtraction(){if(extractionTask!=null){extractionTask.cancel(true);extractionTask=null;}}
     private Source source;
-    protected Source createSource() { return Sources.forUrl(getIntent().getStringExtra("animeUrl"),Sources.create(getIntent().getStringExtra("source"))); }
+    private boolean adultMode;
+    protected Source createSource() { return Sources.forUrl(getIntent().getStringExtra("animeUrl"),Sources.create(getIntent().getStringExtra("source"),adultMode),adultMode); }
     private final List<Server> attempted=new ArrayList<>();
     private List<Server> servers=List.of();
     private Store store;
@@ -74,7 +75,7 @@ public class PlayerActivity extends Activity {
         }
     };
     @Override public void onCreate(Bundle state) {
-        super.onCreate(state); ProtectedPages.attach(this); store=new Store(this);source=createSource();
+        super.onCreate(state); ProtectedPages.attach(this); adultMode=getIntent().getBooleanExtra("adult",false); store=new Store(this,adultMode,Sources.defaultId(adultMode));source=createSource();
         episodes=getIntent().getStringArrayListExtra("episodes"); names=getIntent().getStringArrayListExtra("names"); index=state==null?getIntent().getIntExtra("index",0):state.getInt("index",0);
         if(episodes==null || names==null || episodes.size()!=names.size() || index<0 || index>=episodes.size()) { finish(); return; }
         getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);

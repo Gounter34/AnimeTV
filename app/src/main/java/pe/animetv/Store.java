@@ -7,11 +7,14 @@ import java.util.*;
 import static pe.animetv.Models.*;
 
 public final class Store {
-    private final SharedPreferences p;
-    public Store(Context c) { p = c.getSharedPreferences("anime-tv", Context.MODE_PRIVATE); }
+    static final String NORMAL_PREFS="anime-tv",ADULT_PREFS="anime-tv-adult";
+    final boolean adult;private final SharedPreferences p;private final String defaultSource;
+    public Store(Context c) { this(c,NORMAL_PREFS,"animeav1",false); }
+    public Store(Context c,boolean adult,String defaultSource){this(c,adult?ADULT_PREFS:NORMAL_PREFS,defaultSource,adult);}
+    private Store(Context c,String name,String defaultSource,boolean adult){this.adult=adult;this.defaultSource=defaultSource;p=c.getSharedPreferences(name,Context.MODE_PRIVATE);}
     public float speed(){return p.getFloat("playback-speed",1f);}
     public void speed(float speed){if(!Float.isNaN(speed)&&!Float.isInfinite(speed)&&speed>=.25f&&speed<=2f)p.edit().putFloat("playback-speed",speed).apply();}
-    public String source(){return p.getString("source","animeav1");}
+    public String source(){return p.getString("source",defaultSource);}
     public void source(String id){p.edit().putString("source",id).apply();}
     public String type(String url) { return p.getString("type:"+url,""); }
     public String poster(String url){return p.getString("poster:"+url,"");}

@@ -16,5 +16,6 @@ final class TimedCache<T> {
         entry.task.run();try{return entry.task.get();}catch(ExecutionException e){synchronized(this){if(entries.get(key)==entry)entries.remove(key);}Throwable cause=e.getCause();if(cause instanceof Exception)throw (Exception)cause;throw new RuntimeException(cause);}
     }
     synchronized void remove(String key){entries.remove(key);}
+    synchronized void clear(){entries.clear();}
     synchronized void put(String key,T value){FutureTask<T> task=new FutureTask<>(()->value);task.run();entries.put(key,new Entry<>(clock.getAsLong(),task));while(entries.size()>capacity){Iterator<String> i=entries.keySet().iterator();i.next();i.remove();}}
 }
