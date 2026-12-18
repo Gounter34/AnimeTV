@@ -3,4 +3,4 @@ dependencyResolutionManagement { repositoriesMode.set(RepositoriesMode.FAIL_ON_P
 rootProject.name = 'AnimeTV'
 include ':app'
 
-include ':source-core', ':extractors', ':sources:animeav1', ':sources:tioanime', ':sources:latanime', ':sources:animelatinohd', ':sources:jkanime'
+include ':source-core', ':extractors', ':sources:animeav1', ':sources:tioanime', ':sources:latanime', ':sources:animelatinohd', ':sources:jkanime', ':sources:hentaila'

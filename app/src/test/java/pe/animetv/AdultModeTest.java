@@ -48,7 +48,7 @@ public class AdultModeTest {
     private void tapExit()throws Exception{taps(5);choose(DialogInterface.BUTTON_POSITIVE);}
     @Test public void adultModeShowsSkeletonAndSettingsExit()throws Exception{
         taps(5);choose(DialogInterface.BUTTON_POSITIVE);assertTrue((Boolean)field(activity,"adultMode"));
-        View root=(View)field(activity,"root");TextView notice=findText(root,"Modo +18 activo. A\u00fan no hay fuentes +18 instaladas.");assertNotNull(notice);
+        View root=(View)field(activity,"root");assertEquals("hentaila",((Store)field(activity,"store")).source());
         call("settings",new Class<?>[]{});settle();
         TvRowsView rows=(TvRowsView)field(activity,"catalogView");LinearLayout dashboard=(LinearLayout)rows.model.items.get(1);TvRowsView options=(TvRowsView)dashboard.getChildAt(1);
         call("renderSettingsCategory",new Class<?>[]{String.class,LinearLayout.class},"Avanzado",options.model);settle();
@@ -57,7 +57,7 @@ public class AdultModeTest {
     }
     private TextView findText(View root,String text){if(root instanceof TextView&&text.contentEquals(((TextView)root).getText()))return (TextView)root;if(root instanceof ViewGroup){ViewGroup group=(ViewGroup)root;for(int n=0;n<group.getChildCount();n++){TextView found=findText(group.getChildAt(n),text);if(found!=null)return found;}}return null;}
     @Test public void sourcesAndPlayerRespectAdultProfile()throws Exception{
-        assertEquals(List.of(),Sources.ids(true));assertTrue(Sources.ids(false).contains("animeav1"));assertEquals("Modo +18",Sources.create("animeav1",true).name());assertFalse(Sources.realUrl("https://animeav1.com/media/x",true));assertTrue(Sources.realUrl("https://animeav1.com/media/x",false));
+        assertEquals(List.of("hentaila"),Sources.ids(true));assertFalse(Sources.ids(false).contains("hentaila"));assertTrue(Sources.ids(false).contains("animeav1"));assertEquals("HentaiLA",Sources.create("hentaila",true).name());assertEquals("Modo +18",Sources.create("animeav1",true).name());assertTrue(Sources.realUrl("https://hentaila.com/media/x",true));assertFalse(Sources.realUrl("https://animeav1.com/media/x",true));assertTrue(Sources.realUrl("https://animeav1.com/media/x",false));
         Intent intent=new Intent().putStringArrayListExtra("episodes",new ArrayList<>(List.of("https://example.org/adult-ep"))).putStringArrayListExtra("names",new ArrayList<>(List.of("1"))).putExtra("index",0).putExtra("title","Prueba +18").putExtra("adult",true).putExtra("animeUrl","https://example.org/adult-anime").putExtra("source","adult");
         ActivityController<PlayerControlTest.FakePlayer> pc=Robolectric.buildActivity(PlayerControlTest.FakePlayer.class,intent).setup();
         try{Store current=(Store)field(pc.get(),"store");assertTrue(current.adult);current.progress("https://example.org/adult-player-ep",1000,10000);assertEquals(1000,current.position("https://example.org/adult-player-ep"));assertEquals(0,new Store(pc.get()).position("https://example.org/adult-player-ep"));}

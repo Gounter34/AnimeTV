@@ -55,6 +55,7 @@ dependencies {
     implementation project(':sources:latanime')
     implementation project(':sources:animelatinohd')
     implementation project(':sources:jkanime')
+    implementation project(':sources:hentaila')
 
     implementation 'androidx.leanback:leanback:1.2.0'
     implementation 'androidx.annotation:annotation-experimental:1.4.1'

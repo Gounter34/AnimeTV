@@ -27,6 +27,8 @@ public final class Models {
         default Set<String> domains(){String host=java.net.URI.create(baseUrl()).getHost();return host.startsWith("www.")?Set.of(host,host.substring(4)):Set.of(host,"www."+host);}
         default List<String> defaultServers(){return List.of();}
         default boolean supportsPreload(){return false;}
+        /** Whether cards should fetch detail metadata when the list response omits status/type. */
+        default boolean needsCardMetadata(){return true;}
         List<Anime> catalog(String query, int page, Map<String,String> filters) throws Exception;
         List<Filter> filters() throws Exception;
         Detail detail(Anime anime) throws Exception;

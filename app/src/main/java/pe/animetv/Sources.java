@@ -6,7 +6,7 @@ final class Sources {
     private Sources(){}
     private static final String ADULT_PLACEHOLDER_ID="adult";
     private static final Map<String,Source> REGISTRY=register(new AnimeAv1Source(),new TioAnimeSource(),new LatanimeSource(),new AnimeLatinoHdSource(),new JkAnimeSource());
-    private static final Map<String,Source> ADULT_REGISTRY=register();
+    private static final Map<String,Source> ADULT_REGISTRY=register(new HentaiLaSource());
     private static final Source ADULT_PLACEHOLDER=new Source(){
         public String id(){return ADULT_PLACEHOLDER_ID;}
         public String name(){return "Modo +18";}
@@ -21,7 +21,7 @@ final class Sources {
     };
     private static Map<String,Source> register(Source... modules){LinkedHashMap<String,Source> out=new LinkedHashMap<>();for(Source source:modules){if(out.putIfAbsent(source.id(),source)!=null)throw new IllegalArgumentException("Fuente duplicada: "+source.id());}return Collections.unmodifiableMap(out);}
     private static Map<String,Source> registry(boolean adult){return adult?ADULT_REGISTRY:REGISTRY;}
-    static String defaultId(boolean adult){return adult?ADULT_PLACEHOLDER_ID:"animeav1";}
+    static String defaultId(boolean adult){Map<String,Source> map=registry(adult);return map.isEmpty()?(adult?ADULT_PLACEHOLDER_ID:"animeav1"):map.keySet().iterator().next();}
     static List<String> ids(){return ids(false);}
     static List<String> ids(boolean adult){return List.copyOf(registry(adult).keySet());}
     static Source create(String id){return create(id,false);}

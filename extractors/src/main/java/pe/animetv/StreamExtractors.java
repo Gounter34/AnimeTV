@@ -18,6 +18,7 @@ public final class StreamExtractors {
         case "Dsvplay","Vide0","Do7go","Doodstream"->LatStreams.dood(server.url(),referer);
         case "Streamwish"->JkStreams.streamwish(server.url(),referer);
         case "Desu","Magi","Desuka"->JkStreams.own(server.url(),referer);
+        case "VIP"->VipStreams.resolve(server.url());
         default->throw new IOException("Extractor no disponible: "+server.name());
     };}
 }
