@@ -30,6 +30,12 @@ public class PlayerControlTest {
   for(int n=0;n<150&&tried.size()<4;n++){Shadows.shadowOf(android.os.Looper.getMainLooper()).idle();Thread.sleep(10);}
   assertEquals(List.of("Voe","HLS","MP4Upload","Byse"),tried);
  }
+ @Test public void startupTimeoutSwitchesEarlyWhenAlternativesRemainButWaitsForLastServer()throws Exception{
+  Server mega=new Server("Mega","m","SUB"),voe=new Server("Voe","v","SUB");set("activeServer",mega);set("servers",List.of(mega,voe));set("episodeLanguage","SUB");
+  @SuppressWarnings("unchecked") List<Server> attempted=(List<Server>)get("attempted");attempted.clear();attempted.add(mega);
+  Method timeout=PlayerActivity.class.getDeclaredMethod("startupTimeout");timeout.setAccessible(true);assertEquals(9000L,timeout.invoke(activity));
+  attempted.add(voe);assertEquals(20000L,timeout.invoke(activity));
+ }
  @Test public void serverQualityLabelsOnlyDescribePickerOptions(){assertEquals("Voe - 720p",PlayerActivity.serverCaption(new Server("Voe","test","SUB")));assertEquals("Byse - 1080p",PlayerActivity.serverCaption(new Server("Byse","test","SUB")));assertEquals("MP4Upload - 1080p",PlayerActivity.serverCaption(new Server("MP4Upload","test","SUB")));assertEquals("HLS - 1080p",PlayerActivity.serverCaption(new Server("HLS","test","SUB")));}
  @Test public void allSourcesDefaultToAutomaticServerSelection(){Store store=new Store(activity);for(String id:List.of("animeav1","tioanime","latanime","animelatinohd","jkanime","hentaila","hentaijk","hentaitk","123av"))assertEquals(id,"auto",store.serverDefault(id));}
  @Test public void groupedAudioServerPickerDisplaysLatinoAndCastellanoSeparately()throws Exception{set("servers",List.of(new Server("Voe","test/lat","LAT"),new Server("Voe","test/cast","CAST")));Method method=PlayerActivity.class.getDeclaredMethod("chooseServer");method.setAccessible(true);method.invoke(activity);android.app.Dialog dialog=org.robolectric.shadows.ShadowDialog.getLatestDialog();List<String> labels=new ArrayList<>();for(View view:descendants((ViewGroup)dialog.getWindow().getDecorView()))if(view instanceof TextView)labels.add(((TextView)view).getText().toString());assertTrue(labels.contains("Latino"));assertTrue(labels.contains("Castellano"));dialog.dismiss();}

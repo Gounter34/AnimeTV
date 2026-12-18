@@ -21,7 +21,7 @@ public class PlayerActivity extends Activity {
     private final Handler main=new Handler(Looper.getMainLooper());
     private final ExecutorService io=Executors.newFixedThreadPool(3);
     private Future<?> extractionTask;
-    private void cancelExtraction(){if(extractionTask!=null){extractionTask.cancel(true);extractionTask=null;}}
+    private void cancelExtraction(){main.removeCallbacks(extractionTimeout);if(extractionTask!=null){extractionTask.cancel(true);extractionTask=null;}}
     private Source source;
     private boolean adultMode;
     protected Source createSource() { return Sources.forUrl(getIntent().getStringExtra("animeUrl"),Sources.create(getIntent().getStringExtra("source"),adultMode),adultMode); }
@@ -51,12 +51,13 @@ public class PlayerActivity extends Activity {
     private TextView actionHint;
     private final Set<Server> retriedServers=new HashSet<>();
     private boolean selectedVideo=false; private String lastFailure="";
-    private final Runnable timeout=()-> { if(foreground && player!=null && player.getPlayWhenReady()) failed((activeServer==null?"El servidor":activeServer.name())+": se agotó el tiempo de carga del video."); };
+    private final Runnable timeout=()-> { if(foreground && player!=null && player.getPlayWhenReady()) failed((activeServer==null?"El servidor":activeServer.name())+": se agotó el tiempo de carga del video.",true,false); };
+    private final Runnable extractionTimeout=()-> { if(foreground && activeServer!=null && extractionTask!=null && !extractionTask.isDone()) { cancelExtraction(); failed(activeServer.name()+": se agotó el tiempo de preparación del video.",true,false); } };
     private final Runnable rebuffering=()-> { if(player!=null && foreground && player.getPlaybackState()==Player.STATE_BUFFERING) { notice("Cargando…"); store.diagnostic("Recarga en posición="+player.getCurrentPosition()); } };
     private final Runnable videoTimeout=()-> {
         if(player!=null && foreground && PlaybackHealth.awaitingVideo(firstFrame,!player.getPlayWhenReady(),true)) {
             store.diagnostic("Sin fotograma. videoSeleccionado="+selectedVideo+" estado="+player.getPlaybackState());
-            failed((activeServer==null?"El servidor":activeServer.name())+": no llegó una imagen. Puede ser un fallo de carga o un formato incompatible.");
+            failed((activeServer==null?"El servidor":activeServer.name())+": no llegó una imagen. Puede ser un fallo de carga o un formato incompatible.",true,false);
         }
     };
     private final Runnable ticker=new Runnable() {
@@ -118,16 +119,25 @@ public class PlayerActivity extends Activity {
             });
         } catch(Exception e) { main.post(()-> { if(token==generation) error("No se pudieron obtener servidores: "+e.getMessage()); }); } });
     }
-    private void nextCandidate() {
-        cancelExtraction();
-        releasePlayer();
+    private List<Server> pendingCandidates(){
         List<Server> remaining=new ArrayList<>(); for(Server s:servers) if(!attempted.contains(s)) remaining.add(s);
         String language=episodeLanguage.isBlank()?store.language():episodeLanguage; if(!episodeLanguage.isBlank())remaining.removeIf(s->!s.language().equals(language));else if(servers.stream().anyMatch(s->PlaybackLanguages.matches(s.language(),language)))remaining.removeIf(s->!PlaybackLanguages.matches(s.language(),language));
         remaining.sort(Comparator.comparingInt(s->PlaybackPolicy.serverRank(source.id(),s.name())));
+        return remaining;
+    }
+    private long extractionTimeoutFor(Server candidate){
+        long base=switch(candidate.name()){case "Byse"->35000;case "Mega"->25000;default->15000;};
+        return pendingCandidates().isEmpty()?base:Math.min(base,12000);
+    }
+    private void nextCandidate() {
+        cancelExtraction();
+        releasePlayer();
+        List<Server> remaining=pendingCandidates();
         if(remaining.isEmpty()) { error("No se pudo reproducir con las alternativas de "+PlaybackLanguages.label(store.language()).toLowerCase(Locale.ROOT)+"."+(lastFailure.isBlank()?"":"\n"+lastFailure)); return; }
         int token=++generation; String episodeUrl=episodes.get(index); notice(attempted.isEmpty()?"Preparando video…":"Probando otro servidor…");
-        Server candidate=remaining.get(0);attempted.add(candidate);activeServer=candidate;activeStream=null;
+        Server candidate=remaining.get(0);attempted.add(candidate);activeServer=candidate;activeStream=null;long deadline=extractionTimeoutFor(candidate);
         extractionTask=io.submit(()-> {try {Stream stream=source.resolve(candidate,episodeUrl);main.post(()-> {if(token==generation&&foreground)startStream(candidate,stream);});}catch(Exception e){main.post(()-> {if(token!=generation||!foreground)return;lastFailure=candidate.name()+": "+readable(e);store.diagnostic(lastFailure);nextCandidate();});}});
+        main.postDelayed(extractionTimeout,deadline);
     }
     private List<String> episodeLanguages(){return List.of("SUB","LAT","CAST","DUB").stream().filter(language->servers.stream().anyMatch(s->s.language().equals(language))).toList();}
     private void chooseLanguage(Runnable next){
@@ -145,12 +155,16 @@ public class PlayerActivity extends Activity {
     }
     private void selectServer(Server selected) {
         cancelExtraction();
-        rememberPosition();releasePlayer();activeServer=selected;activeStream=null;int token=++generation;String url=episodes.get(index);notice("Preparando "+selected.name()+"…");
+        rememberPosition();releasePlayer();if(!attempted.contains(selected))attempted.add(selected);activeServer=selected;activeStream=null;int token=++generation;String url=episodes.get(index);notice("Preparando "+selected.name()+"…");long deadline=extractionTimeoutFor(selected);
         extractionTask=io.submit(()-> { try { Stream stream=source.resolve(selected,url);main.post(()-> {if(token==generation&&foreground)startStream(selected,stream);}); }catch(Exception e){main.post(()-> {if(token==generation&&foreground){store.diagnostic("Extracción "+selected.name()+": "+e.getClass().getSimpleName()+" · "+readable(e));error(selected.name()+": "+readable(e));}});} });
+        main.postDelayed(extractionTimeout,deadline);
     }
     static String serverCaption(Server server){return server.name()+switch(server.name().toLowerCase(Locale.ROOT)){case "voe","yourupload"->" - 720p";case "byse","mp4upload","hls"->" - 1080p";default->"";};}
     static String serverCaption(Server server,String source){return (source.equals("latanime")||source.equals("jkanime")||source.equals("hentaila")||source.equals("hentaijk")||source.equals("hentaitk")||source.equals("123av"))?server.name():serverCaption(server);}
-    private long startupTimeout(){if(activeServer==null)return 12000;return switch(activeServer.name()){case "MP4Upload","HLS","Desu","Magi"->45000;case "Mega"->25000;case "Byse"->20000;default->12000;};}
+    private long startupTimeout(){
+        long base=activeServer==null?12000:switch(activeServer.name()){case "MP4Upload","HLS","Desu","Magi"->30000;case "Mega"->20000;case "Byse"->18000;default->12000;};
+        return activeServer!=null&&!pendingCandidates().isEmpty()?Math.min(base,9000):base;
+    }
     static String incompatibleVideo(Tracks tracks,String server){boolean video=false,supported=false;String codec="";for(Tracks.Group group:tracks.getGroups())if(group.getType()==C.TRACK_TYPE_VIDEO){video=true;supported|=group.isSupported();for(int n=0;n<group.length;n++)if(MimeTypes.VIDEO_AV1.equals(group.getTrackFormat(n).sampleMimeType))codec="AV1";}return video&&!supported?server+": la TV no ofrece un decodificador compatible con el video"+(codec.isBlank()?"":" "+codec)+" de este archivo.":"";}
     private boolean blockedVideo(Server server,String episode){return new VideoExclusions(this).blocked(server,episode,System.currentTimeMillis());}
     private void blockVideo(Server server,String episode){new VideoExclusions(this).block(server,episode,System.currentTimeMillis());servers=servers.stream().filter(s->!s.equals(server)).toList();store.diagnostic("AV1 sin hardware: alternativa ocultada para este episodio");}
@@ -203,12 +217,13 @@ public class PlayerActivity extends Activity {
         player.setMediaItem(new MediaItem.Builder().setUri(stream.url()).setMimeType(stream.mimeType()).build()); if(requestedPosition>0) player.seekTo(requestedPosition); player.prepare(); if(returningPaused)player.pause();else player.play();returningPaused=false;
         main.postDelayed(timeout,startupTimeout()); main.postDelayed(videoTimeout,startupTimeout()+3000); rebuildActions();
     }
-    private void failed(String reason) { failed(reason,true); }
-    private void failed(String reason,boolean refresh) {
+    private void failed(String reason) { failed(reason,true,true); }
+    private void failed(String reason,boolean refresh) { failed(reason,refresh,true); }
+    private void failed(String reason,boolean refresh,boolean allowRetry) {
         if(refresh && activeServer!=null)source.invalidate(activeServer,episodes.get(index));
-        lastFailure=reason;store.diagnostic(reason); rememberPosition(); main.removeCallbacks(timeout);
+        lastFailure=reason;store.diagnostic(reason); rememberPosition(); main.removeCallbacks(timeout); main.removeCallbacks(extractionTimeout);
         
-        if(refresh&&activeServer!=null&&retriedServers.add(activeServer)){Server retry=activeServer;selectServer(retry);return;}
+        if(allowRetry&&refresh&&activeServer!=null&&retriedServers.add(activeServer)){Server retry=activeServer;selectServer(retry);return;}
         if(!store.serverDefault(source.id()).equals("ask")) nextCandidate(); else { releasePlayer(); error(reason); }
     }
     private void error(String reason) {
@@ -304,7 +319,7 @@ public class PlayerActivity extends Activity {
     private final Runnable hideNotice=()->status.setVisibility(View.GONE);
     private void hideNoticeLater() { main.removeCallbacks(hideNotice); main.postDelayed(hideNotice,1800); }
     private String format(long ms) { if(ms<0)return "--:--"; long sec=ms/1000; return String.format(Locale.ROOT,"%d:%02d",sec/60,sec%60); }
-    private void releasePlayer() { seekBurst.reset(); main.removeCallbacks(timeout); main.removeCallbacks(videoTimeout); main.removeCallbacks(rebuffering); if(player!=null) { ExoPlayer old=player; player=null; surface.setPlayer(null); old.release(); } }
+    private void releasePlayer() { seekBurst.reset(); main.removeCallbacks(timeout); main.removeCallbacks(extractionTimeout); main.removeCallbacks(videoTimeout); main.removeCallbacks(rebuffering); if(player!=null) { ExoPlayer old=player; player=null; surface.setPlayer(null); old.release(); } }
     @Override protected void onPause() { returningServer=activeServer;returningPaused=player!=null&&!player.getPlayWhenReady();foreground=false; main.removeCallbacks(hideControls);rememberPosition();++generation;cancelExtraction();releasePlayer(); if(surface!=null)surface.onPause(); super.onPause(); }
     @Override protected void onResume() { super.onResume(); if(surface!=null)surface.onResume(); if(!foreground) { foreground=true; startedAt=SystemClock.elapsedRealtime(); Server previous=returningServer;returningServer=null; if(previous!=null && activeStream!=null && PlaybackRecovery.reuse(resolvedAt,startedAt)){long originalResolution=resolvedAt;startStream(previous,activeStream);resolvedAt=originalResolution;}else if(previous!=null){source.invalidate(previous,episodes.get(index));selectServer(previous);}else loadEpisode(); }scheduleControlsHide(); }
     @Override protected void onSaveInstanceState(Bundle out) { out.putInt("index",index); super.onSaveInstanceState(out); }

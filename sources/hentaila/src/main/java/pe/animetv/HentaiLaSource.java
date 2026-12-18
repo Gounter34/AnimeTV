@@ -25,6 +25,7 @@ public final class HentaiLaSource implements Source {
     public String name(){return "HentaiLA";}
     public String baseUrl(){return endpoint;}
     public List<String> defaultServers(){return List.of("VIP","Voe","MP4Upload","Mega","Streamwish","YourUpload");}
+    public boolean supportsPreload(){return true;}
     public boolean needsCardMetadata(){return false;}
 
     private Request request(String url){return new Request.Builder().url(url).header("User-Agent",SourceNetwork.USER_AGENT).header("Accept","text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8").header("Accept-Language","es-ES,es;q=0.9").header("Referer",endpoint+"/").build();}

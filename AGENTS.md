@@ -21,7 +21,7 @@
 - La release exige `ANIMETV_KEYSTORE`, `ANIMETV_STORE_PASSWORD`, `ANIMETV_KEY_ALIAS` y `ANIMETV_KEY_PASSWORD`; sin ellas falla a propósito. La `v1.0.0` oficial se firmó con el `debug.keystore` local; no cambies la firma sin avisar (una firma distinta obliga a desinstalar y pierde datos).
 - `assembleRelease` sin `-PallAbis=true` solo compila ARM32. Las salidas con splits son `app-armeabi-v7a-release.apk`, `app-arm64-v8a-release.apk` y `app-universal-release.apk`.
 - Las pruebas escriben previews en `app/build/previews`; con `-Ppreview` las escriben fuera del repo en `../redesign-verification`.
-- Usa UTF-8 sin BOM y LF (`.gitattributes`); ejecuta `git diff --check`. Al añadir/quitar tests actualiza el recuento en `README.md` (última comprobación: 372 pruebas, 0 errores de lint, 29 warnings).
+- Usa UTF-8 sin BOM y LF (`.gitattributes`); ejecuta `git diff --check`. Al añadir/quitar tests actualiza el recuento en `README.md` (última comprobación: 373 pruebas, 0 errores de lint, 29 warnings).
 
 ## Arquitectura y reglas de módulos
 

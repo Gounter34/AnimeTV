@@ -15,6 +15,7 @@ public final class Av123Source implements Source {
     public String id(){return "123av";}public String name(){return "123AV";}
     public String baseUrl(){return endpoint+"/en";}
     public List<String> defaultServers(){return List.of("123AV");}
+    public boolean supportsPreload(){return true;}
     public boolean needsCardMetadata(){return false;}
     private Document document(String url)throws Exception{
         Request request=new Request.Builder().url(url).header("User-Agent",SourceNetwork.USER_AGENT).header("Accept-Language","es-ES,es;q=0.9,en;q=0.8").header("Referer",endpoint+"/en").build();

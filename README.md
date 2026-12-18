@@ -14,7 +14,7 @@ AnimeAV1, Tioanime, Latanime, AnimeLatinoHD y JKAnime vienen incluidas en el APK
 - **Ficha completa:** sinopsis, géneros, estado, año, póster, fondo horizontal, puntuación, favorito con categorías y sugerencias de la saga.
 - **Favoritos y Seguir viendo:** categorías editables, eliminación manteniendo OK, capítulo en curso visible en la tarjeta, limpieza desde Ajustes y salida automática del episodio al llegar al 95% o terminarlo (vuelve si se pasa al siguiente o se retrocede a volver a verlo). El botón principal de la ficha sigue el último capítulo visto y un episodio ya marcado como visto se reproduce desde cero. Inicio y Favoritos se actualizan al volver de la ficha o reproducción.
 - **Episodios:** lista compacta o miniaturas, bloques para series largas y orden ascendente/descendente. Mantener OK permite marcar/desmarcar como visto o marcar todos los anteriores; el seleccionado queda sin modificar. Check al extremo derecho en lista e imágenes atenuadas en episodios vistos.
-- **Reproductor:** calidad disponible, idioma, servidor, velocidad y saltos configurables mediante el mando. En modo automático prioriza los dos servidores más estables de cada fuente y, si fallan, recorre el resto hasta agotar las alternativas. Arriba muestra los botones, otra pulsación enfoca la barra y la siguiente oculta los controles, que se ocultan tras cinco segundos de inactividad sin detener el vídeo. Incluye teclas multimedia, aviso de carga, modos de imagen (ajustar, recortar, rellenar), guardado de progreso cada cinco segundos y diagnóstico de reproducción.
+- **Reproductor:** calidad disponible, idioma, servidor, velocidad y saltos configurables mediante el mando. En modo automático prioriza los dos servidores más estables de cada fuente y, si fallan, recorre el resto hasta agotar las alternativas; precarga el último capítulo al abrir la ficha y cambia de servidor antes cuando aún quedan alternativas. Arriba muestra los botones, otra pulsación enfoca la barra y la siguiente oculta los controles, que se ocultan tras cinco segundos de inactividad sin detener el vídeo. Incluye teclas multimedia, aviso de carga, modos de imagen (ajustar, recortar, rellenar), guardado de progreso cada cinco segundos y diagnóstico de reproducción.
 - **Ajustes:** audio preferido, velocidad, servidor predeterminado por fuente, tiempos de salto, salida de vídeo alternativa, limpieza de Seguir viendo y diagnóstico.
 - **Rendimiento y estabilidad:** comprobación de nuevos episodios en segundo plano con límite de frecuencia, almacenamiento acotado de metadatos, dibujables de foco reutilizables y caché de imágenes y puertos de red.
 
@@ -52,7 +52,7 @@ En Windows usa gradlew.bat. Los resultados están en app/build/outputs/apk/. Par
 
 ## Arquitectura y comprobaciones
 
-Bibliotecas de fuente, extractores compartidos y contratos en source-core. Interfaz, reproductor e historial permanecen en app. Ver ARCHITECTURE.md. La última comprobación aprobó 372 pruebas y lint no encontró errores. Las pruebas usan Robolectric; no sustituyen una prueba física con mando y reproducción en la TV.
+Bibliotecas de fuente, extractores compartidos y contratos en source-core. Interfaz, reproductor e historial permanecen en app. Ver ARCHITECTURE.md. La última comprobación aprobó 373 pruebas y lint no encontró errores. Las pruebas usan Robolectric; no sustituyen una prueba física con mando y reproducción en la TV.
 
 ## Limitaciones conocidas
 

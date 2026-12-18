@@ -22,6 +22,7 @@ public final class AnimeLatinoHdSource implements Source {
     AnimeLatinoHdSource(String endpoint,Pages pages,Pages catalogPages){this(endpoint,pages,catalogPages,pages);}
     private AnimeLatinoHdSource(String endpoint,Pages pages,Pages catalogPages,Pages metadataPages){this.endpoint=endpoint;this.pages=pages;this.catalogPages=catalogPages;this.metadataPages=metadataPages;}
     public List<String> defaultServers(){return List.of("Delta","Epsilon");}
+    public boolean supportsPreload(){return true;}
     public String id(){return "animelatinohd";}
     public String name(){return "AnimeLatinoHD";}
     public String baseUrl(){return endpoint;}

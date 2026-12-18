@@ -20,6 +20,7 @@ public final class HentaiJkSource implements Source {
     public String id(){return "hentaijk";}public String name(){return "HentaiJK";}
     public String baseUrl(){return endpoint;}
     public List<String> defaultServers(){return List.of("Voe","Filemoon","MP4Upload","Mixdrop","Streamwish","Mega");}
+    public boolean supportsPreload(){return true;}
     public boolean needsCardMetadata(){return false;}
     private Document document(String url)throws Exception{
         Request request=new Request.Builder().url(url).header("User-Agent",SourceNetwork.USER_AGENT).header("Accept","text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8").header("Accept-Language","es-ES,es;q=0.9").header("Referer",endpoint+"/").build();
