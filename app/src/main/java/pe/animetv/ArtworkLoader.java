@@ -14,7 +14,7 @@ final class ArtworkLoader {
     private final MainActivity host;
     ArtworkLoader(MainActivity host){this.host=host;}
     ImageView poster(String url){
-        ImageView view=new ImageView(host);view.setScaleType(ImageView.ScaleType.CENTER_CROP);view.setBackground(TvUi.background(host,0xFF293348,0));view.setClipToOutline(true);host.artworkUrls.put(view,url);
+        ImageView view=new ImageView(host);view.setScaleType(ImageView.ScaleType.CENTER_CROP);view.setBackground(TvUi.background(host,0xFF293348,0));TvUi.roundClip(view,12);host.artworkUrls.put(view,url);
         view.addOnAttachStateChangeListener(new View.OnAttachStateChangeListener(){public void onViewAttachedToWindow(View v){host.artworkUrls.put(view,url);image(view,url);}public void onViewDetachedFromWindow(View v){detachArtwork(view);}});
         return view;
     }

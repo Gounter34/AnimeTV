@@ -46,9 +46,9 @@ final class LibraryScreen {
     }
     void removeContinueMenu(Anime anime,int index,boolean held){
         LinearLayout body=host.column();Dialog menu=host.dialog("Seguir viendo",body);
-        body.addView(host.text("¿Quieres eliminar este episodio de Seguir viendo?",17));body.addView(host.text(anime.title(),15));body.addView(host.text("Tu progreso queda guardado.",12));
-        View remove=host.button("Eliminar de Seguir viendo","close",()->{host.store.removeContinueWatching(anime.url());menu.dismiss();refreshContinueHome(index);});remove.setTag("continue-remove");body.addView(remove);
-        View cancel=host.button("Cancelar",null,menu::dismiss);cancel.setTag("continue-cancel");body.addView(cancel);
+        body.addView(host.text("¿Quieres eliminar este episodio de Seguir viendo?",17));body.addView(host.text(anime.title(),15));body.addView(host.text("Tu progreso queda guardado.",12));body.addView(new View(host),new LinearLayout.LayoutParams(-1,host.dp(6)));
+        View remove=host.button("Eliminar de Seguir viendo","close",()->{host.store.removeContinueWatching(anime.url());menu.dismiss();refreshContinueHome(index);});remove.setTag("continue-remove");LinearLayout.LayoutParams removeSize=new LinearLayout.LayoutParams(-1,-2);removeSize.bottomMargin=host.dp(8);body.addView(remove,removeSize);
+        View cancel=host.button("Cancelar",null,menu::dismiss);cancel.setTag("continue-cancel");body.addView(cancel,new LinearLayout.LayoutParams(-1,-2));
         LongOk.consumeHeldRelease(menu,held);
     }
     private void refreshContinueHome(int index){
@@ -59,9 +59,9 @@ final class LibraryScreen {
     }
     void clearContinueMenu(LinearLayout field){
         LinearLayout body=host.column();Dialog menu=host.dialog("Limpiar Seguir viendo",body);
-        body.addView(host.text("¿Quieres eliminar todos los episodios de Seguir viendo?",17));body.addView(host.text("Tu progreso queda guardado.",12));
-        View clear=host.button("Limpiar Seguir viendo","close",()->{host.store.clearContinueWatching();((TextView)field.getChildAt(1)).setText("Sin episodios");field.setContentDescription("Limpiar Seguir viendo, Sin episodios");menu.dismiss();});clear.setTag("continue-clear-confirm");body.addView(clear);
-        View cancel=host.button("Cancelar",null,menu::dismiss);cancel.setTag("continue-cancel");body.addView(cancel);
+        body.addView(host.text("¿Quieres eliminar todos los episodios de Seguir viendo?",17));body.addView(host.text("Tu progreso queda guardado.",12));body.addView(new View(host),new LinearLayout.LayoutParams(-1,host.dp(6)));
+        View clear=host.button("Limpiar Seguir viendo","close",()->{host.store.clearContinueWatching();((TextView)field.getChildAt(1)).setText("Sin episodios");field.setContentDescription("Limpiar Seguir viendo, Sin episodios");menu.dismiss();});clear.setTag("continue-clear-confirm");LinearLayout.LayoutParams clearSize=new LinearLayout.LayoutParams(-1,-2);clearSize.bottomMargin=host.dp(8);body.addView(clear,clearSize);
+        View cancel=host.button("Cancelar",null,menu::dismiss);cancel.setTag("continue-cancel");body.addView(cancel,new LinearLayout.LayoutParams(-1,-2));
     }
     void home(){
         host.homeHistory=host.homeLibraryState();

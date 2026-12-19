@@ -46,6 +46,13 @@ public class AdultModeTest {
         call("showFavorites",new Class<?>[]{});settle();root=(View)field(activity,"root");assertNotNull(findView(root,normalFavorite.url()));assertNull(findView(root,adultFavorite.url()));
     }
     private void tapExit()throws Exception{taps(5);choose(DialogInterface.BUTTON_POSITIVE);}
+    private int countText(View root,String text){int total=root instanceof TextView&&text.contentEquals(((TextView)root).getText())?1:0;if(root instanceof ViewGroup){ViewGroup group=(ViewGroup)root;for(int n=0;n<group.getChildCount();n++)total+=countText(group.getChildAt(n),text);}return total;}
+    @Test public void adultSourcePickerUsesAccurateLanguageLabels()throws Exception{
+        taps(5);choose(DialogInterface.BUTTON_POSITIVE);settle();
+        call("sourcesInfo",new Class<?>[]{});settle();View decor=org.robolectric.shadows.ShadowDialog.getLatestDialog().getWindow().getDecorView();
+        assertEquals(3,countText(decor,"Subtitulado"));assertEquals(1,countText(decor,"Voces en japonés"));assertEquals(0,countText(decor,"Subtitulado y doblado"));
+        org.robolectric.shadows.ShadowDialog.getLatestDialog().dismiss();
+    }
     @Test public void adultModeShowsSkeletonAndSettingsExit()throws Exception{
         taps(5);choose(DialogInterface.BUTTON_POSITIVE);assertTrue((Boolean)field(activity,"adultMode"));
         View root=(View)field(activity,"root");assertEquals("hentaila",((Store)field(activity,"store")).source());

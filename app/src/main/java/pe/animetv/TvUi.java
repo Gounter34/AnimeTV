@@ -12,6 +12,7 @@ public final class TvUi {
     public static int dp(Context c,int n) { return Math.round(n*c.getResources().getDisplayMetrics().density); }
     public static GradientDrawable background(Context c,int color,int stroke) { GradientDrawable d=new GradientDrawable(); d.setColor(color); d.setCornerRadius(dp(c,12)); if(stroke!=0)d.setStroke(dp(c,2),stroke); return d; }
     public static GradientDrawable gradient(Context c,int start,int end,int radiusDp,int stroke) { GradientDrawable d=new GradientDrawable(GradientDrawable.Orientation.LEFT_RIGHT,new int[]{start,end}); d.setCornerRadius(dp(c,radiusDp)); if(stroke!=0)d.setStroke(dp(c,2),stroke); return d; }
+    public static void roundClip(View view,int radiusDp){view.setClipToOutline(true);view.setOutlineProvider(new ViewOutlineProvider(){@Override public void getOutline(View v,Outline outline){if(v.getWidth()>0&&v.getHeight()>0)outline.setRoundRect(0,0,v.getWidth(),v.getHeight(),dp(v.getContext(),radiusDp));}});}
     public static TextView text(Context c,String value,int size,int color) { TextView t=new TextView(c); t.setText(value); t.setTextSize(size); t.setTextColor(color); t.setFontFeatureSettings("kern"); return t; }
     public static void focus(View v) {
         v.setFocusable(true); v.setClickable(true); v.setBackground(background(v.getContext(),0xFF1B2433,0x1FFFFFFF));
@@ -42,10 +43,10 @@ public final class TvUi {
         row.addView(text(c,label,16,TEXT),new LinearLayout.LayoutParams(0,-2,1));row.addView(text(c,value,14,MUTED));Icon arrow=new Icon(c,"chevron");LinearLayout.LayoutParams size=new LinearLayout.LayoutParams(dp(c,16),dp(c,16));size.leftMargin=dp(c,14);row.addView(arrow,size);focus(row);row.setOnClickListener(v->action.run());row.setContentDescription(label+", "+value);return row;
     }
     public static android.app.Dialog dialog(Context c,String title,LinearLayout body,boolean drawer){
-        android.app.Dialog d=new android.app.Dialog(c);LinearLayout panel=new LinearLayout(c);panel.setOrientation(LinearLayout.VERTICAL);panel.setPadding(dp(c,20),dp(c,16),dp(c,20),dp(c,16));GradientDrawable dialogBg=background(c,0xF5101620,0x1FFFFFFF);dialogBg.setCornerRadius(dp(c,22));panel.setBackground(dialogBg);
-        TextView heading=text(c,title,23,TEXT);heading.setPadding(0,0,0,dp(c,14));panel.addView(heading);ScrollView scroll=new TvScrollView(c);scroll.addView(body);panel.addView(scroll,new LinearLayout.LayoutParams(-1,0,1));d.setContentView(panel);d.getWindow().setBackgroundDrawableResource(android.R.color.transparent);d.show();
+        android.app.Dialog d=new android.app.Dialog(c);LinearLayout panel=new LinearLayout(c);panel.setOrientation(LinearLayout.VERTICAL);panel.setPadding(dp(c,24),dp(c,20),dp(c,24),dp(c,24));GradientDrawable dialogBg=background(c,0xF5101620,0x1FFFFFFF);dialogBg.setCornerRadius(dp(c,22));panel.setBackground(dialogBg);
+        TextView heading=text(c,title,23,TEXT);heading.setPadding(0,0,0,dp(c,16));panel.addView(heading);ScrollView scroll=new TvScrollView(c);scroll.addView(body);panel.addView(scroll,new LinearLayout.LayoutParams(-1,0,1));d.setContentView(panel);d.getWindow().setBackgroundDrawableResource(android.R.color.transparent);d.show();
         int width=Math.min(dp(c,drawer?360:480),c.getResources().getDisplayMetrics().widthPixels-dp(c,40));int height=c.getResources().getDisplayMetrics().heightPixels;
-        d.getWindow().setGravity(drawer?Gravity.END:Gravity.CENTER);d.getWindow().setLayout(width,drawer?height:dp(c,340));if(!drawer)panel.post(()->{body.measure(View.MeasureSpec.makeMeasureSpec(width-dp(c,40),View.MeasureSpec.EXACTLY),View.MeasureSpec.makeMeasureSpec(0,View.MeasureSpec.UNSPECIFIED));d.getWindow().setLayout(width,Math.min(body.getMeasuredHeight()+dp(c,84),height-dp(c,40)));});return d;
+        d.getWindow().setGravity(drawer?Gravity.END:Gravity.CENTER);d.getWindow().setLayout(width,drawer?height:dp(c,340));if(!drawer)panel.post(()->{body.measure(View.MeasureSpec.makeMeasureSpec(width-dp(c,48),View.MeasureSpec.EXACTLY),View.MeasureSpec.makeMeasureSpec(0,View.MeasureSpec.UNSPECIFIED));d.getWindow().setLayout(width,Math.min(body.getMeasuredHeight()+dp(c,100),height-dp(c,40)));});return d;
     }
     public static LinearLayout button(Context c,String caption,String icon,Runnable action) {
         LinearLayout b=new LinearLayout(c); b.setGravity(Gravity.CENTER); b.setPadding(dp(c,12),dp(c,10),dp(c,12),dp(c,10)); b.setMinimumHeight(dp(c,44));
@@ -73,14 +74,14 @@ public final class TvUi {
         @Override public int getOpacity(){return PixelFormat.TRANSLUCENT;}
     }
     public static class RoundedCard extends FrameLayout {
-        public RoundedCard(Context context){super(context);}
+        public RoundedCard(Context context){super(context);roundClip(this,18);}
     }
     public static class PosterCard extends RoundedCard {
-        public PosterCard(Context context){super(context);setClipToOutline(true);}
+        public PosterCard(Context context){super(context);}
         @Override protected void onMeasure(int widthSpec,int heightSpec){int width=MeasureSpec.getSize(widthSpec);int height=Math.round(width*1.5f);super.onMeasure(widthSpec,MeasureSpec.makeMeasureSpec(height,MeasureSpec.EXACTLY));}
     }
     public static class EpisodeCard extends RoundedCard {
-        public EpisodeCard(Context context){super(context);setClipToOutline(true);}
+        public EpisodeCard(Context context){super(context);}
         @Override protected void onMeasure(int widthSpec,int heightSpec){int height=Math.round(MeasureSpec.getSize(widthSpec)*9f/16f);super.onMeasure(widthSpec,MeasureSpec.makeMeasureSpec(height,MeasureSpec.EXACTLY));}
     }
     public static class Icon extends View {

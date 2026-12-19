@@ -93,6 +93,7 @@ public class SourceArtworkTest {
             android.graphics.drawable.BitmapDrawable drawable=(android.graphics.drawable.BitmapDrawable)SourceBrand.icon(context,id,40).getDrawable();
             assertTrue(id,drawable.getBitmap().getWidth()>=200);assertTrue(id,drawable.getBitmap().getHeight()>=200);
         }
+        android.widget.ImageView hentaiTk=SourceBrand.icon(context,"hentaitk",40);assertEquals(android.view.ViewOutlineProvider.BACKGROUND,SourceBrand.icon(context,"hentaila",40).getOutlineProvider());assertNotSame(android.view.ViewOutlineProvider.BACKGROUND,hentaiTk.getOutlineProvider());
     }
     @Test public void backdropHasIndependentImageAndDoesNotChangePosterSizeOrUseEpisodeOne()throws Exception{
         var controller=Robolectric.buildActivity(TvScreenTest.FakeActivity.class).setup();MainActivity activity=controller.get();

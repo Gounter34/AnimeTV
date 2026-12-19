@@ -326,6 +326,7 @@ public class MainActivity extends Activity {
         if(adultMode){boolean openCatalog=section.equals("Cat\u00e1logo");prepareModeSwitch();configureMode(adultMode);buildShell(openCatalog);}
         else{getIntent().putExtra("return-catalog",section.equals("Cat\u00e1logo"));recreate();}
     }
+    private static String sourceLanguages(String id){return switch(id==null?"":id){case "latanime"->"Latino y castellano";case "tioanime","hentaila","hentaijk","hentaitk"->"Subtitulado";case "123av"->"Voces en japonés";default->"Subtitulado y doblado";};}
     private void sourcesInfo(){
         if(filtersTask!=null){filtersTask.cancel(true);filtersTask=null;}filtersLoading=false;filtersGeneration++;View opener=root.findFocus();LinearLayout body=column();Dialog picker=dialog("FUENTES DE ANIME",body);picker.setOnDismissListener(d->{if(opener!=null&&opener.isAttachedToWindow())opener.requestFocus();});
 
@@ -333,7 +334,7 @@ public class MainActivity extends Activity {
         for(String id:Sources.ids(adultMode)){
             Source available=Sources.create(id,adultMode);boolean active=source.id().equals(id);LinearLayout choice=row();choice.setGravity(Gravity.CENTER_VERTICAL);choice.setPadding(dp(10),dp(8),dp(10),dp(8));choice.setMinimumHeight(dp(66));
             ImageView icon=SourceBrand.icon(this,id,40);LinearLayout logoBox=row();logoBox.setGravity(Gravity.CENTER);logoBox.setBackground(TvUi.background(this,0xFF10131A,0));logoBox.addView(icon);choice.addView(logoBox,new LinearLayout.LayoutParams(dp(48),dp(48)));
-            LinearLayout labels=column();labels.setPadding(dp(14),0,dp(10),0);TextView name=text(available.name(),18);name.setTypeface(null,android.graphics.Typeface.BOLD);labels.addView(name);labels.addView(TvUi.text(this,id.equals("latanime")?"Latino y castellano":id.equals("tioanime")?"Subtitulado":"Subtitulado y doblado",12,TvUi.MUTED));choice.addView(labels,new LinearLayout.LayoutParams(0,-2,1));
+            LinearLayout labels=column();labels.setPadding(dp(14),0,dp(10),0);TextView name=text(available.name(),18);name.setTypeface(null,android.graphics.Typeface.BOLD);labels.addView(name);labels.addView(TvUi.text(this,sourceLanguages(id),12,TvUi.MUTED));choice.addView(labels,new LinearLayout.LayoutParams(0,-2,1));
             TextView selected=TvUi.text(this,active?"✓":"",21,TvUi.ACCENT);choice.addView(selected,new LinearLayout.LayoutParams(dp(26),-2));TvUi.focus(choice);choice.setFocusableInTouchMode(true);choice.setSelected(active);TvUi.refreshFocus(choice);choice.setContentDescription(available.name()+(active?", fuente activa":""));choice.setTag("source-choice:"+id);
             choice.setOnClickListener(v->{picker.dismiss();if(!active)selectSource(id);});LinearLayout.LayoutParams gap=new LinearLayout.LayoutParams(-1,-2);gap.bottomMargin=dp(5);body.addView(choice,gap);
         }
