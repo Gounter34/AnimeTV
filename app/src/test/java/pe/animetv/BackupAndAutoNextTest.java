@@ -35,6 +35,23 @@ public class BackupAndAutoNextTest {
             assertEquals("jkanime",imported.source());assertEquals(1.25f,imported.speed(),0f);assertEquals(5,imported.autoNext());assertEquals("SUB",imported.language());assertEquals("Mega",imported.serverDefault("animeav1"));
         }finally{prefs.edit().clear().apply();}
     }
+    @Test public void combinedBackupKeepsNormalAndAdultModesSeparate()throws Exception{
+        Context context=RuntimeEnvironment.getApplication();android.content.SharedPreferences normalPrefs=context.getSharedPreferences(Store.NORMAL_PREFS,Context.MODE_PRIVATE),adultPrefs=context.getSharedPreferences(Store.ADULT_PREFS,Context.MODE_PRIVATE);normalPrefs.edit().clear().apply();adultPrefs.edit().clear().apply();
+        try{
+            Store normal=new Store(context,false,Sources.defaultId(false)),adult=new Store(context,true,Sources.defaultId(true));
+            Anime normalAnime=new Anime("Normal","https://example.org/normal",""),adultAnime=new Anime("Adulto","https://example.org/adult","");
+            normal.favorite(normalAnime,"Por defecto",true);normal.progress("https://example.org/normal/1",1000,10000);
+            adult.favorite(adultAnime,"Por defecto",true);adult.progress("https://example.org/adult/1",2000,10000);
+            String both=Store.backupForModes(context,true,true);List<String> modes=Store.backupModes(both);assertTrue(modes.contains("normal"));assertTrue(modes.contains("adult"));
+            normalPrefs.edit().clear().apply();adultPrefs.edit().clear().apply();
+            new Store(context,false,Sources.defaultId(false)).importBackup(both);
+            Store normalAfter=new Store(context,false,Sources.defaultId(false));assertEquals(1,normalAfter.favorites().length());assertTrue(normalAfter.isFavorite(normalAnime.url()));assertFalse(normalAfter.isFavorite(adultAnime.url()));assertEquals(1000,normalAfter.position("https://example.org/normal/1"));
+            assertEquals(0,new Store(context,true,Sources.defaultId(true)).favorites().length());
+            Store adultAfter=new Store(context,true,Sources.defaultId(true));adultAfter.importBackup(both);assertEquals(1,adultAfter.favorites().length());assertTrue(adultAfter.isFavorite(adultAnime.url()));assertEquals(2000,adultAfter.position("https://example.org/adult/1"));
+            String onlyNormal=Store.backupForModes(context,true,false);assertEquals(List.of("normal"),Store.backupModes(onlyNormal));
+            try{new Store(context,true,Sources.defaultId(true)).importBackup(onlyNormal);fail();}catch(org.json.JSONException expected){}
+        }finally{normalPrefs.edit().clear().apply();adultPrefs.edit().clear().apply();}
+    }
     @Test public void invalidBackupIsRejectedBeforeReplacingData(){
         Context context=RuntimeEnvironment.getApplication();android.content.SharedPreferences prefs=context.getSharedPreferences(Store.NORMAL_PREFS,Context.MODE_PRIVATE);prefs.edit().clear().apply();
         try{
@@ -52,7 +69,7 @@ public class BackupAndAutoNextTest {
             View auto=options.model.items.stream().filter(v->"auto-next-setting".equals(v.getTag())).findFirst().orElseThrow();assertTrue(auto.isFocusable());assertTrue(((TextView)((LinearLayout)auto).getChildAt(1)).getText().toString().contains("10 seg"));
             auto.performClick();AlertDialog dialog=org.robolectric.shadows.ShadowAlertDialog.getLatestAlertDialog();assertNotNull(dialog);dialog.getListView().performItemClick(null,1,1);assertEquals(5,new Store(activity).autoNext());assertTrue(((TextView)((LinearLayout)auto).getChildAt(1)).getText().toString().contains("5 seg"));new Store(activity).autoNext(10);
             call(activity,"renderSettingsCategory",new Class<?>[]{String.class,LinearLayout.class},"Avanzado",options.model);settle();
-            View export=options.model.items.stream().filter(v->"backup-export-setting".equals(v.getTag())).findFirst().orElseThrow();export.performClick();Intent exportIntent=Shadows.shadowOf(activity).getNextStartedActivity();assertNotNull(exportIntent);assertEquals(Intent.ACTION_CREATE_DOCUMENT,exportIntent.getAction());
+            View export=options.model.items.stream().filter(v->"backup-export-setting".equals(v.getTag())).findFirst().orElseThrow();export.performClick();AlertDialog modeDialog=org.robolectric.shadows.ShadowAlertDialog.getLatestAlertDialog();assertNotNull(modeDialog);assertEquals(3,modeDialog.getListView().getAdapter().getCount());modeDialog.getListView().performItemClick(null,2,2);Intent exportIntent=Shadows.shadowOf(activity).getNextStartedActivity();assertNotNull(exportIntent);assertEquals(Intent.ACTION_CREATE_DOCUMENT,exportIntent.getAction());
             View restore=options.model.items.stream().filter(v->"backup-import-setting".equals(v.getTag())).findFirst().orElseThrow();restore.performClick();Intent importIntent=Shadows.shadowOf(activity).getNextStartedActivity();assertNotNull(importIntent);assertEquals(Intent.ACTION_OPEN_DOCUMENT,importIntent.getAction());
         }finally{new Store(activity).autoNext(10);controller.pause().stop().destroy();}
     }

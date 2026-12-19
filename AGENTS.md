@@ -21,7 +21,7 @@
 - La release exige `ANIMETV_KEYSTORE`, `ANIMETV_STORE_PASSWORD`, `ANIMETV_KEY_ALIAS` y `ANIMETV_KEY_PASSWORD`; sin ellas falla a propósito. La `v1.0.0` oficial se firmó con el `debug.keystore` local; no cambies la firma sin avisar (una firma distinta obliga a desinstalar y pierde datos).
 - `assembleRelease` sin `-PallAbis=true` solo compila ARM32. Las salidas con splits son `app-armeabi-v7a-release.apk`, `app-arm64-v8a-release.apk` y `app-universal-release.apk`.
 - Las pruebas escriben previews en `app/build/previews`; con `-Ppreview` las escriben fuera del repo en `../redesign-verification`.
-- Usa UTF-8 sin BOM y LF (`.gitattributes`); ejecuta `git diff --check`. Al añadir/quitar tests actualiza el recuento en `README.md` (última comprobación: 384 pruebas, 0 errores de lint, 33 warnings).
+- Usa UTF-8 sin BOM y LF (`.gitattributes`); ejecuta `git diff --check`. Al añadir/quitar tests actualiza el recuento en `README.md` (última comprobación: 385 pruebas, 0 errores de lint, 33 warnings).
 
 ## Arquitectura y reglas de módulos
 
@@ -32,7 +32,7 @@
 - `Models.Source` tiene métodos por defecto: `domains()`, `defaultServers()`, `supportsPreload()`, `needsCardMetadata()`. Fuentes cuyas tarjetas no traen tipo/estado fiables deben devolver `needsCardMetadata() = false` para evitar una petición de ficha por tarjeta.
 - `Store` normal usa prefs `anime-tv`; el modo +18 usa `anime-tv-adult` (`new Store(ctx, true, Sources.defaultId(true))`). `PlayerActivity` recibe el modo en el extra `"adult"` del Intent y debe usar la tienda correcta.
 - Modo +18 en `MainActivity`: puerta con 5 clics rápidos en el logo (o Arriba desde “Inicio” en el menú), sin PIN; se sale con la misma secuencia o en Ajustes → Avanzado. El modo no se recuerda al reiniciar; solo muestra Inicio/Catálogo/Favoritos/Ajustes y usa su propio `Store`, fuentes y cachés. `Sources.ADULT_REGISTRY` ordena HentaiLA, HentaiJK, HentaiTK y 123AV.
-- `MainActivity` coordina la interfaz y delega en `LibraryScreen` (Inicio/Calendario/Favoritos/Seguir viendo), `SettingsScreen`, `ArtworkLoader`, `BackupController`, `AnimeCards`, `EpisodeBrowser` y `NewEpisodesTracker`; las secciones Inicio/Catálogo/Calendario se cachean en `sections`. La UI TV usa Leanback (`TvRowsView` con `VerticalGridView`/`HorizontalGridView`), no ScrollViews anidados. Los drawables de foco se cachean por vista en `TvUi`.
+- `MainActivity` coordina la interfaz y delega en `LibraryScreen` (Inicio/Calendario/Favoritos/Seguir viendo), `SettingsScreen`, `CatalogScreen`, `DetailScreen`, `ArtworkLoader`, `BackupController`, `AnimeCards`, `EpisodeBrowser` y `NewEpisodesTracker`; las secciones Inicio/Catálogo/Calendario se cachean en `sections`. La UI TV usa Leanback (`TvRowsView` con `VerticalGridView`/`HorizontalGridView`), no ScrollViews anidados. Los drawables de foco se cachean por vista en `TvUi`.
 - `ProtectedPages` solo abre WebView para verificación manual de AnimeLatinoHD (hosts permitidos); las fuentes no ejecutan JavaScript remoto. No incluyas claves, tokens, cookies ni keystores en el repo.
 
 ## Pruebas y trampas conocidas

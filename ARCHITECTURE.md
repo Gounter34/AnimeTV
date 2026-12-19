@@ -46,7 +46,7 @@ Cada fuente depende únicamente de `source-core` y `extractors`; los módulos in
 - `SourcePageAccess.Host`: la app conserva el navegador, cookies, puntero y verificación manual. El módulo AnimeLatinoHD recibe HTML mediante este contrato.
 - `StreamExtractors`: un único punto compartido para resolver servidores; los referers, idioma y cachés de las fuentes se conservan.
 
-Los identificadores, URLs, clases y claves de Store se mantienen. No se migran ni borran favoritos, progreso, categorías o servidor preferido. Las puntuaciones se consultan desde la app bajo demanda en la ficha (con caché reutilizada en tarjetas); no dependen de las extensiones. La interfaz separa la biblioteca, los ajustes, las imágenes y las copias de seguridad en clases auxiliares para mantener `MainActivity` acotada.
+Los identificadores, URLs, clases y claves de Store se mantienen. No se migran ni borran favoritos, progreso, categorías o servidor preferido. Las puntuaciones se consultan desde la app bajo demanda en la ficha (con caché reutilizada en tarjetas); no dependen de las extensiones. La interfaz separa la biblioteca, los ajustes, el catálogo, la ficha, las imágenes y las copias de seguridad (normal, +18 o ambos modos) en clases auxiliares para mantener `MainActivity` acotada.
 
 ## Distribución
 

@@ -191,18 +191,48 @@ public final class Store {
         JSONObject root=new JSONObject(),data=new JSONObject();
         try{
             root.put("app","AnimeTV");root.put("format",1);root.put("exportedAt",System.currentTimeMillis());
-            Map<String,?> all=p.getAll();List<String> keys=new ArrayList<>(all.keySet());Collections.sort(keys);
-            for(String key:keys){if(!backupKey(key))continue;Object value=all.get(key);if(value instanceof Set)value=new JSONArray((Set<?>)value);data.put(key,value);}
-            root.put("data",data);
+            root.put("data",backupDataObject());
         }catch(JSONException ignored){}
         return root.toString();
     }
-    private static JSONObject backupData(String json)throws JSONException{
+    JSONObject backupDataObject(){
+        JSONObject data=new JSONObject();
+        try{
+            Map<String,?> all=p.getAll();List<String> keys=new ArrayList<>(all.keySet());Collections.sort(keys);
+            for(String key:keys){if(!backupKey(key))continue;Object value=all.get(key);if(value instanceof Set)value=new JSONArray((Set<?>)value);data.put(key,value);}
+        }catch(JSONException ignored){}
+        return data;
+    }
+    /** Copia formato 2 con uno o ambos modos: normal y +18 comparten estructura pero usan preferencias separadas. */
+    public static String backupForModes(Context context,boolean includeNormal,boolean includeAdult)throws JSONException{
+        if(!includeNormal&&!includeAdult)throw new JSONException("Elige al menos un modo");
+        JSONObject root=new JSONObject(),modes=new JSONObject();
+        root.put("app","AnimeTV");root.put("format",2);root.put("exportedAt",System.currentTimeMillis());
+        if(includeNormal)modes.put("normal",new Store(context,false,Sources.defaultId(false)).backupDataObject());
+        if(includeAdult)modes.put("adult",new Store(context,true,Sources.defaultId(true)).backupDataObject());
+        root.put("modes",modes);
+        return root.toString();
+    }
+    private static JSONObject backupRoot(String json)throws JSONException{
         if(json==null||json.isBlank())throw new JSONException("Copia vacía");
         JSONObject root=new JSONObject(json);
-        if(!"AnimeTV".equals(root.optString("app"))||root.optInt("format",0)!=1)throw new JSONException("Formato no reconocido");
-        JSONObject data=root.optJSONObject("data");if(data==null)throw new JSONException("Faltan datos");
-        return data;
+        if(!"AnimeTV".equals(root.optString("app")))throw new JSONException("Formato no reconocido");
+        return root;
+    }
+    private static JSONObject backupData(String json,boolean adult)throws JSONException{
+        JSONObject root=backupRoot(json);int format=root.optInt("format",0);
+        if(format==1){JSONObject data=root.optJSONObject("data");if(data==null)throw new JSONException("Faltan datos");return data;}
+        if(format==2){JSONObject modes=root.optJSONObject("modes");JSONObject data=modes==null?null:modes.optJSONObject(adult?"adult":"normal");if(data==null)throw new JSONException(adult?"La copia no incluye el modo +18":"La copia no incluye el modo normal");return data;}
+        throw new JSONException("Formato no reconocido");
+    }
+    public static List<String> backupModes(String json)throws JSONException{
+        JSONObject root=backupRoot(json);int format=root.optInt("format",0);
+        if(format==1)return List.of("normal","adult");
+        if(format!=2)throw new JSONException("Formato no reconocido");
+        JSONObject modes=root.optJSONObject("modes");if(modes==null)throw new JSONException("Faltan datos");
+        List<String> available=new ArrayList<>();if(modes.optJSONObject("normal")!=null)available.add("normal");if(modes.optJSONObject("adult")!=null)available.add("adult");
+        if(available.isEmpty())throw new JSONException("La copia no contiene modos");
+        return available;
     }
     private static JSONArray backupArray(JSONObject data,String key){
         Object value=data.opt(key);if(value instanceof JSONArray)return (JSONArray)value;
@@ -214,9 +244,11 @@ public final class Store {
         Iterator<String> keys=data.keys();while(keys.hasNext()){String key=keys.next();for(String prefix:new String[]{"position:","duration:","watched:"})if(key.startsWith(prefix))episodes.add(key.substring(prefix.length()));}
         return new BackupSummary(favorites.length(),history.length(),episodes.size());
     }
-    public static BackupSummary inspectBackup(String json)throws JSONException{return summarizeBackup(backupData(json));}
-    public BackupSummary importBackup(String json)throws JSONException{
-        JSONObject data=backupData(json);BackupSummary summary=summarizeBackup(data);SharedPreferences.Editor edit=p.edit();
+    public static BackupSummary inspectBackup(String json)throws JSONException{return summarizeBackup(backupData(json,false));}
+    public static BackupSummary inspectBackup(String json,boolean adult)throws JSONException{return summarizeBackup(backupData(json,adult));}
+    public BackupSummary importBackup(String json)throws JSONException{return importBackupData(backupData(json,adult));}
+    BackupSummary importBackupData(JSONObject data){
+        BackupSummary summary=summarizeBackup(data);SharedPreferences.Editor edit=p.edit();
         for(String key:new ArrayList<>(p.getAll().keySet()))if(backupKey(key))edit.remove(key);
         Iterator<String> keys=data.keys();while(keys.hasNext()){
             String key=keys.next();
