@@ -4,7 +4,7 @@ Aplicación nativa para Android TV, diseñada para navegar con mando. Versión e
 
 ## Fuentes incluidas
 
-AnimeAV1, Tioanime, Latanime, AnimeLatinoHD y JKAnime vienen incluidas en el APK. No hay que instalar extensiones ni configurar repositorios. Las correcciones de fuentes se distribuyen mediante nuevas versiones de AnimeTV. Las puntuaciones (★ sobre 10) provienen de AniList, con respaldo en Jikan, y se muestran en las tarjetas y en la ficha cuando están disponibles.
+AnimeAV1, Tioanime, Latanime, AnimeLatinoHD y JKAnime vienen incluidas en el APK. No hay que instalar extensiones ni configurar repositorios. Las correcciones de fuentes se distribuyen mediante nuevas versiones de AnimeTV. Las puntuaciones (★ sobre 10) provienen de AniList, con respaldo en Jikan; se consultan al abrir la ficha, reintentan con espera progresiva ante límites temporales y se reutilizan desde caché en las tarjetas.
 
 ## Funciones
 
@@ -16,7 +16,7 @@ AnimeAV1, Tioanime, Latanime, AnimeLatinoHD y JKAnime vienen incluidas en el APK
 - **Episodios:** lista compacta o miniaturas, bloques para series largas y orden ascendente/descendente. Mantener OK permite marcar/desmarcar como visto o marcar todos los anteriores; el seleccionado queda sin modificar. Check al extremo derecho en lista e imágenes atenuadas en episodios vistos.
 - **Reproductor:** calidad disponible, idioma, servidor, velocidad y saltos configurables mediante el mando. En modo automático prioriza los dos servidores más estables de cada fuente y, si fallan, recorre el resto hasta agotar las alternativas; precarga el último capítulo al abrir la ficha y cambia de servidor antes cuando aún quedan alternativas. Arriba muestra los botones, otra pulsación enfoca la barra y la siguiente oculta los controles, que se ocultan tras cinco segundos de inactividad sin detener el vídeo. Incluye teclas multimedia, aviso de carga, modos de imagen (ajustar, recortar, rellenar), guardado de progreso cada cinco segundos y diagnóstico de reproducción.
 - **Ajustes:** audio preferido, velocidad, servidor predeterminado por fuente, tiempos de salto, salida de vídeo alternativa, limpieza de Seguir viendo y diagnóstico.
-- **Rendimiento y estabilidad:** comprobación de nuevos episodios en segundo plano con límite de frecuencia, puntuaciones consultadas bajo demanda en la ficha y reutilizadas desde caché en las tarjetas, almacenamiento acotado de metadatos, dibujables de foco reutilizables y caché de imágenes y puertos de red.
+- **Rendimiento y estabilidad:** comprobación de nuevos episodios en segundo plano con límite de frecuencia, puntuaciones consultadas bajo demanda en la ficha (con reintentos y variantes de título) y reutilizadas desde caché en las tarjetas, tarjetas con esqueleto de tamaño fijo que revelan portada y datos a la vez, precarga de miniaturas vecinas al mover el foco, almacenamiento acotado de metadatos, dibujables de foco reutilizables y caché de imágenes y puertos de red.
 
 ## Descargar e instalar
 
@@ -52,7 +52,7 @@ En Windows usa gradlew.bat. Los resultados están en app/build/outputs/apk/. Par
 
 ## Arquitectura y comprobaciones
 
-Bibliotecas de fuente, extractores compartidos y contratos en source-core. Interfaz, reproductor e historial permanecen en app. Ver ARCHITECTURE.md. La última comprobación aprobó 375 pruebas y lint no encontró errores. Las pruebas usan Robolectric; no sustituyen una prueba física con mando y reproducción en la TV.
+Bibliotecas de fuente, extractores compartidos y contratos en source-core. Interfaz, reproductor e historial permanecen en app. Ver ARCHITECTURE.md. La última comprobación aprobó 379 pruebas y lint no encontró errores. Las pruebas usan Robolectric; no sustituyen una prueba física con mando y reproducción en la TV.
 
 ## Limitaciones conocidas
 

@@ -63,4 +63,13 @@ public class ExternalBackdropsTest {
             RecordedRequest second=server.takeRequest(2,java.util.concurrent.TimeUnit.SECONDS);String body=second.getBody().readUtf8();assertTrue(body,body.toLowerCase().contains("unique test anime"));
         }
     }
+    @Test public void retriesRateLimitedScoreLookupAfterBackoff()throws Exception{
+        try(MockWebServer server=new MockWebServer()){
+            server.start();
+            server.enqueue(new MockResponse().setResponseCode(429));
+            server.enqueue(new MockResponse().setBody("{\"data\":{\"Media\":{\"bannerImage\":null,\"averageScore\":82}}}"));
+            assertEquals(8.2,ExternalBackdrops.score("Rate Limited Retry Anime",server.url("/graphql").toString()),0.0001);
+            assertEquals(2,server.getRequestCount());
+        }
+    }
 }

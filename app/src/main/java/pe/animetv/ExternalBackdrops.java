@@ -4,7 +4,7 @@ import java.io.IOException;import okhttp3.*;import org.json.*;
 final class ExternalBackdrops {
     static final String ENDPOINT="https://graphql.anilist.co",JIKAN_ENDPOINT="https://api.jikan.moe/v4/anime";
     private static final TimedCache<Meta> CACHE=new TimedCache<>(96,6*3600000);
-    private static final TimedCache<Meta> MISSES=new TimedCache<>(96,90000);
+    private static final TimedCache<Meta> MISSES=new TimedCache<>(96,15000);
     private static final OkHttpClient JIKAN=SourceNetwork.HTTP.newBuilder().callTimeout(4,java.util.concurrent.TimeUnit.SECONDS).readTimeout(4,java.util.concurrent.TimeUnit.SECONDS).build();
     private static long lastRequest;
     record Meta(String banner,double score){}
@@ -19,38 +19,45 @@ final class ExternalBackdrops {
         String cleaned=title==null?"":title.trim();if(cleaned.isEmpty())return new Meta("",0);
         Meta cached=CACHE.get(cleaned,()->null);if(cached!=null)return cached;CACHE.remove(cleaned);
         Meta miss=MISSES.get(cleaned,()->null);if(miss!=null)return miss;MISSES.remove(cleaned);
-        Meta result=resolve(cleaned,anilistEndpoint,jikanEndpoint);
-        if(result.banner().isBlank()&&result.score()<=0)MISSES.put(cleaned,result);else CACHE.put(cleaned,result);
+        Result resolved=resolve(cleaned,anilistEndpoint,jikanEndpoint);Meta result=resolved.meta();
+        if(result.banner().isBlank()&&result.score()<=0){if(!resolved.retryable())MISSES.put(cleaned,result);}
+        else CACHE.put(cleaned,result);
         return result;
     }
-    private static Meta resolve(String cleaned,String anilistEndpoint,String jikanEndpoint){
+    private record Result(Meta meta,boolean retryable){}
+    private static Result resolve(String cleaned,String anilistEndpoint,String jikanEndpoint){
         String family=Recommendations.family(cleaned);boolean hasFamily=!family.isBlank()&&!family.equalsIgnoreCase(cleaned);
-        Search first=searchAniList(cleaned,cleaned,anilistEndpoint);Meta result=first.meta();boolean found=first.found();
-        if(result.banner().isBlank()&&result.score()<=0&&hasFamily){Search familySearch=searchAniList(family,cleaned,anilistEndpoint);if(familySearch.found()||!familySearch.meta().banner().isBlank()||familySearch.meta().score()>0){result=familySearch.meta();found=true;}}
+        boolean retryable=false;
+        Search first=searchAniList(cleaned,cleaned,anilistEndpoint);retryable|=first.retryable();Meta result=first.meta();boolean found=first.found();
+        if(result.banner().isBlank()&&result.score()<=0&&hasFamily){Search familySearch=searchAniList(family,cleaned,anilistEndpoint);retryable|=familySearch.retryable();if(familySearch.found()||!familySearch.meta().banner().isBlank()||familySearch.meta().score()>0){result=familySearch.meta();found=true;}}
         if(result.score()<=0&&result.banner().isBlank()&&!found){
             String[] tokens=cleaned.split("\\s+");
             for(int drop=1;drop<=Math.min(2,tokens.length-2);drop++){
                 String shorter=String.join(" ",java.util.Arrays.copyOfRange(tokens,drop,tokens.length));
-                Search variant=searchAniList(shorter,cleaned,anilistEndpoint);if(variant.found()){result=variant.meta();break;}
+                Search variant=searchAniList(shorter,cleaned,anilistEndpoint);retryable|=variant.retryable();if(variant.found()){result=variant.meta();break;}
             }
         }
         if(result.score()<=0){double mal=safeJikan(cleaned,jikanEndpoint);if(mal<=0&&hasFamily)mal=safeJikan(family,jikanEndpoint);if(mal>0)result=new Meta(result.banner(),mal);}
-        return result;
+        return new Result(result,retryable);
     }
-    private record Search(Meta meta,boolean found){}
+    private record Search(Meta meta,boolean found,boolean retryable){}
     private static Search searchAniList(String search,String target,String endpoint){
-        for(int attempt=0;attempt<2;attempt++){
+        for(int attempt=0;attempt<3;attempt++){
             try{
                 okhttp3.Request request=aniListRequest(search,endpoint);
                 pace();
                 try(Response response=SourceNetwork.HTTP.newCall(request).execute()){
-                    if(response.code()==429&&attempt==0){Thread.sleep(1500);continue;}
-                    if(!response.isSuccessful()||response.body()==null)return new Search(new Meta("",0),false);
+                    int code=response.code();
+                    if(code==429||code>=500){if(attempt<2){sleepBackoff(attempt);continue;}return new Search(new Meta("",0),false,true);}
+                    if(!response.isSuccessful()||response.body()==null)return new Search(new Meta("",0),false,false);
                     return parseSearch(response.body().string(),target);
                 }
-            }catch(InterruptedException cancelled){Thread.currentThread().interrupt();return new Search(new Meta("",0),false);}catch(Exception unavailable){return new Search(new Meta("",0),false);}
+            }catch(InterruptedException cancelled){Thread.currentThread().interrupt();return new Search(new Meta("",0),false,false);}catch(Exception unavailable){if(attempt<2){if(sleepBackoff(attempt))continue;return new Search(new Meta("",0),false,false);}return new Search(new Meta("",0),false,true);}
         }
-        return new Search(new Meta("",0),false);
+        return new Search(new Meta("",0),false,true);
+    }
+    private static boolean sleepBackoff(int attempt){
+        try{Thread.sleep(attempt==0?800:1600);return true;}catch(InterruptedException cancelled){Thread.currentThread().interrupt();return false;}
     }
     private static Request aniListRequest(String search,String endpoint)throws Exception{
         JSONObject variables=new JSONObject();variables.put("search",search);
@@ -64,19 +71,19 @@ final class ExternalBackdrops {
     }
     private static Search parseSearch(String json,String target){
         try{
-            JSONObject root=new JSONObject(json),data=root.optJSONObject("data");if(data==null)return new Search(new Meta("",0),false);
+            JSONObject root=new JSONObject(json),data=root.optJSONObject("data");if(data==null)return new Search(new Meta("",0),false,false);
             JSONObject single=data.optJSONObject("Media");
-            if(single!=null){Meta meta=parseMedia(single);return new Search(meta,meta.score()>0||!meta.banner().isBlank()||single.length()>0);}
+            if(single!=null){Meta meta=parseMedia(single);return new Search(meta,meta.score()>0||!meta.banner().isBlank()||single.length()>0,false);}
             JSONArray list=data.optJSONObject("Page")==null?null:data.optJSONObject("Page").optJSONArray("media");
-            if(list==null||list.length()==0)return new Search(new Meta("",0),false);
+            if(list==null||list.length()==0)return new Search(new Meta("",0),false,false);
             String wanted=normalize(target),family=normalize(Recommendations.family(target));
             JSONObject best=null;int bestRank=99;
             for(int n=0;n<list.length();n++){
                 JSONObject media=list.optJSONObject(n);if(media==null)continue;int rank=rank(media,wanted,family);if(rank<bestRank){bestRank=rank;best=media;}
             }
-            if(best==null||bestRank>6)return new Search(new Meta("",0),false);
-            return new Search(parseMedia(best),true);
-        }catch(Exception malformed){return new Search(new Meta("",0),false);}
+            if(best==null||bestRank>6)return new Search(new Meta("",0),false,false);
+            return new Search(parseMedia(best),true,false);
+        }catch(Exception malformed){return new Search(new Meta("",0),false,true);}
     }
     private static int rank(JSONObject media,String wanted,String family){
         JSONObject titles=media.optJSONObject("title");int best=99;if(titles==null)return 50;
@@ -102,8 +109,15 @@ final class ExternalBackdrops {
     static double queryJikan(String search,String endpoint)throws Exception{
         okhttp3.HttpUrl url=okhttp3.HttpUrl.get(endpoint).newBuilder().addQueryParameter("q",search).addQueryParameter("limit","1").addQueryParameter("sfw","true").build();
         Request request=new Request.Builder().url(url).header("User-Agent",SourceNetwork.USER_AGENT).header("Accept","application/json").build();
-        pace();
-        try(Response response=JIKAN.newCall(request).execute()){if(!response.isSuccessful()||response.body()==null)return 0;return parseJikan(response.body().string());}
+        for(int attempt=0;attempt<2;attempt++){
+            pace();
+            try(Response response=JIKAN.newCall(request).execute()){
+                if((response.code()==429||response.code()>=500)&&attempt==0){if(sleepBackoff(0))continue;return 0;}
+                if(!response.isSuccessful()||response.body()==null)return 0;
+                return parseJikan(response.body().string());
+            }
+        }
+        return 0;
     }
     static double parseJikan(String json){try{JSONArray data=new JSONObject(json).optJSONArray("data");if(data==null||data.length()==0)return 0;JSONObject first=data.optJSONObject(0);if(first==null||first.isNull("score"))return 0;double score=first.optDouble("score",0);return score>=1&&score<=10?Math.round(score*10)/10.0:0;}catch(Exception malformed){return 0;}}
     static Meta parseMeta(String json){

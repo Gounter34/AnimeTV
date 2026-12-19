@@ -19,7 +19,7 @@ public class MainActivity extends Activity {
     final ExecutorService io=Executors.newFixedThreadPool(2),art=Executors.newFixedThreadPool(3),metadata=Executors.newFixedThreadPool(2);
     AnimeCards cards;
     private NewEpisodesTracker newEpisodesTracker;
-    private final Map<String,List<ImageView>> pendingImages=new HashMap<>();private final Map<String,Future<?>> artworkTasks=new HashMap<>();private final Map<ImageView,String> artworkKeys=new IdentityHashMap<>(); private final Set<String> externalBackdropRequests=java.util.concurrent.ConcurrentHashMap.newKeySet(); private android.speech.SpeechRecognizer speech; private boolean voicePending,voiceActive;
+    private final Map<String,List<ImageView>> pendingImages=new HashMap<>();private final Map<String,Future<?>> artworkTasks=new HashMap<>();private final Map<ImageView,String> artworkKeys=new IdentityHashMap<>();private final Map<ImageView,String> artworkUrls=new IdentityHashMap<>();private final Map<ImageView,Runnable> artworkLoaded=new IdentityHashMap<>();private final Map<ImageView,Runnable> artworkErrors=new IdentityHashMap<>(); private final Set<String> externalBackdropRequests=java.util.concurrent.ConcurrentHashMap.newKeySet(); private android.speech.SpeechRecognizer speech; private boolean voicePending,voiceActive;
     private final List<Runnable> progressRefresh=new ArrayList<>();
     @Override protected void onResume(){super.onResume();if(store!=null)store.pruneContinueWatching();refreshProgress();refreshLibrarySections();refreshNewEpisodes();}
     private String homeLibraryState(){return store.history().toString()+"|"+store.newEpisodesSignature();}
@@ -86,7 +86,7 @@ public class MainActivity extends Activity {
     };
     private final Map<String,List<Runnable>> scoreWaiters=new HashMap<>();
     void showRating(TextView view,float score){String value=String.format(Locale.ROOT,"%.1f",score);view.setText("★ "+value);view.setContentDescription("Puntuación "+value+" de 10");view.setVisibility(View.VISIBLE);}
-    /** Starts rating lookup while cards are being built so visible cards find it sooner. */
+    /** Starts rating lookup when a detail screen opens; cards only reuse cached values. */
     void prefetchScore(String url,String title){if(store.score(url)>0||!Sources.realUrl(url,adultMode)||title==null||title.isBlank()||scoreWaiters.containsKey(url))return;requestScore(url,title,()->{});}
     /** One AniList lookup per anime URL, shared by every visible card and the detail screen. */
     void requestScore(String url,String title,Runnable onDone){
@@ -107,7 +107,7 @@ public class MainActivity extends Activity {
     private void prepareModeSwitch(){
         cancelForeground();cancelSuggestions();++requestGeneration;
         if(newEpisodesTracker!=null)newEpisodesTracker.shutdown();
-        for(Future<?> task:artworkTasks.values())task.cancel(true);artworkTasks.clear();pendingImages.clear();artworkKeys.clear();
+        for(Future<?> task:artworkTasks.values())task.cancel(true);artworkTasks.clear();pendingImages.clear();artworkKeys.clear();artworkUrls.clear();artworkLoaded.clear();artworkErrors.clear();
         if(speech!=null)speech.cancel();voiceActive=false;
         progressRefresh.clear();scoreWaiters.clear();sections.clear();recentCache.clear();calendarCache.clear();catalogCache.clear();externalBackdropRequests.clear();
         sectionBanner=null;catalogView=null;detailView=null;returnFocus=null;sectionReady=false;
@@ -401,7 +401,7 @@ public class MainActivity extends Activity {
     private View portrait(Anime anime,String subtitle,Runnable action){return cards.portrait(anime,subtitle,action);}
     View landscape(String title,String subtitle,String url,Runnable action){return cards.landscape(title,subtitle,url,action);}
     private void addShelfCard(LinearLayout line,View card){LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(dp(140),-2);p.setMargins(0,0,dp(16),0);line.addView(card,p);}
-    ImageView poster(String url) { ImageView view=new ImageView(this); view.setScaleType(ImageView.ScaleType.CENTER_CROP); view.setBackground(TvUi.background(this,0xFF293348,0)); view.setClipToOutline(true);view.addOnAttachStateChangeListener(new View.OnAttachStateChangeListener(){public void onViewAttachedToWindow(View v){image(view,url);}public void onViewDetachedFromWindow(View v){detachArtwork(view);}}); return view; }
+    ImageView poster(String url) { ImageView view=new ImageView(this); view.setScaleType(ImageView.ScaleType.CENTER_CROP); view.setBackground(TvUi.background(this,0xFF293348,0)); view.setClipToOutline(true);artworkUrls.put(view,url);view.addOnAttachStateChangeListener(new View.OnAttachStateChangeListener(){public void onViewAttachedToWindow(View v){artworkUrls.put(view,url);image(view,url);}public void onViewDetachedFromWindow(View v){detachArtwork(view);}}); return view; }
     void addProgress(FrameLayout card,String episode) {addProgress(card,()->episode,true);}
     void addProgress(FrameLayout card,java.util.function.Supplier<String> episodeUrl) {
         addProgress(card,episodeUrl,false);
@@ -429,18 +429,36 @@ public class MainActivity extends Activity {
     void addCard(LinearLayout line,View card) { LinearLayout.LayoutParams size=new LinearLayout.LayoutParams(0,-2,1); size.setMargins(0,dp(8),dp(12),dp(8)); line.addView(card,size); }
     void pad(LinearLayout line,int count,int columns) { if(line!=null && count%columns!=0)for(int n=count%columns;n<columns;n++)line.addView(new View(this),new LinearLayout.LayoutParams(0,1,1)); }
     void detachArtwork(ImageView view){
-        artworkKeys.remove(view);Iterator<Map.Entry<String,List<ImageView>>> iterator=pendingImages.entrySet().iterator();
+        artworkKeys.remove(view);artworkLoaded.remove(view);artworkErrors.remove(view);Iterator<Map.Entry<String,List<ImageView>>> iterator=pendingImages.entrySet().iterator();
         while(iterator.hasNext()){var entry=iterator.next();entry.getValue().remove(view);if(entry.getValue().isEmpty()){Future<?> task=artworkTasks.remove(entry.getKey());if(task!=null)task.cancel(true);iterator.remove();}}
+    }
+    private static ImageView cardPosterIn(View view){if(view instanceof ImageView&&"card-poster".equals(view.getTag()))return (ImageView)view;if(view instanceof ViewGroup){ViewGroup group=(ViewGroup)view;for(int n=0;n<group.getChildCount();n++){ImageView found=cardPosterIn(group.getChildAt(n));if(found!=null)return found;}}return null;}
+    void prefetchNeighbors(View focused,int targetWidth){
+        if(focused==null||isDestroyed())return;TvRowsView.RowModel row=null;
+        for(View current=focused;current!=null;current=current.getParent() instanceof View?(View)current.getParent():null){
+            if(current instanceof androidx.recyclerview.widget.RecyclerView){android.view.ViewParent parent=current.getParent();if(parent instanceof TvRowsView.Rail){row=((TvRowsView.Rail)parent).model;break;}}
+        }
+        if(row==null)return;int index=row.indexContaining(focused);if(index<0)return;
+        for(int offset=-2;offset<=2;offset++){if(offset==0)continue;int at=index+offset;if(at<0||at>=row.items.size())continue;ImageView poster=cardPosterIn(row.items.get(at));if(poster==null)continue;String url=artworkUrls.get(poster);if(url!=null&&!url.isBlank())prefetchImage(url,targetWidth);}
+    }
+    void prefetchImage(String url,int targetWidth){
+        if(url==null||url.isBlank()||isDestroyed())return;String key=url+"|"+targetWidth;if(images.get(key)!=null||pendingImages.containsKey(key)||artworkTasks.containsKey(key))return;
+        List<ImageView> targets=new ArrayList<>();pendingImages.put(key,targets);startArtworkLoad(key,url,targetWidth,targets);
+    }
+    private void startArtworkLoad(String key,String url,int targetWidth,List<ImageView> targets){
+        artworkTasks.put(key,art.submit(()->{android.graphics.Bitmap result=null;try{
+            byte[] data=ArtworkBytes.get(ArtworkHttp.client(this),ArtworkHttp.request(url));BitmapFactory.Options o=new BitmapFactory.Options();o.inJustDecodeBounds=true;BitmapFactory.decodeByteArray(data,0,data.length,o);o.inSampleSize=1;while(o.outWidth/(o.inSampleSize*2)>=targetWidth)o.inSampleSize*=2;o.inJustDecodeBounds=false;o.inPreferredConfig=android.graphics.Bitmap.Config.RGB_565;result=BitmapFactory.decodeByteArray(data,0,data.length,o);if(result!=null&&result.getWidth()<16){result.recycle();result=null;}if(result!=null)images.put(key,result);
+        }catch(Exception ignored){}android.graphics.Bitmap bitmap=result;main.post(()->{if(pendingImages.get(key)!=targets)return;pendingImages.remove(key);artworkTasks.remove(key);if(isDestroyed())return;List<ImageView> copy=new ArrayList<>(targets);if(bitmap!=null){for(ImageView target:copy)target.postOnAnimation(()->{if(!isDestroyed()&&target.isAttachedToWindow()&&key.equals(artworkKeys.get(target)))target.setImageBitmap(bitmap);Runnable loaded=artworkLoaded.remove(target);if(loaded!=null)loaded.run();});}else{for(ImageView target:copy){artworkLoaded.remove(target);Runnable error=artworkErrors.remove(target);if(error!=null)error.run();}}});}));
     }
     void image(ImageView view,String url){image(view,url,dp(180));}
     void image(ImageView view,String url,int targetWidth){image(view,url,targetWidth,null);}
-    void image(ImageView view,String url,int targetWidth,Runnable onError){
+    void image(ImageView view,String url,int targetWidth,Runnable onError){image(view,url,targetWidth,onError,null);}
+    void image(ImageView view,String url,int targetWidth,Runnable onError,Runnable onLoaded){
         if(url==null||url.isBlank()){if(onError!=null)onError.run();return;}
-        if(isDestroyed())return;String key=url+"|"+targetWidth;if(!key.equals(artworkKeys.get(view))){detachArtwork(view);artworkKeys.put(view,key);}android.graphics.Bitmap cached=images.get(key);if(cached!=null){view.setImageBitmap(cached);return;}
-        List<ImageView> waiting=pendingImages.get(key);if(waiting!=null){if(!waiting.contains(view))waiting.add(view);return;}List<ImageView> targets=new ArrayList<>(List.of(view));pendingImages.put(key,targets);
-        artworkTasks.put(key,art.submit(()->{android.graphics.Bitmap result=null;try{
-            {byte[] data=ArtworkBytes.get(ArtworkHttp.client(this),ArtworkHttp.request(url));BitmapFactory.Options o=new BitmapFactory.Options();o.inJustDecodeBounds=true;BitmapFactory.decodeByteArray(data,0,data.length,o);o.inSampleSize=1;while(o.outWidth/(o.inSampleSize*2)>=targetWidth)o.inSampleSize*=2;o.inJustDecodeBounds=false;o.inPreferredConfig=android.graphics.Bitmap.Config.RGB_565;result=BitmapFactory.decodeByteArray(data,0,data.length,o);if(result!=null&&result.getWidth()<16){result.recycle();result=null;}if(result!=null)images.put(key,result);}
-        }catch(Exception ignored){}android.graphics.Bitmap bitmap=result;main.post(()->{if(pendingImages.get(key)!=targets)return;pendingImages.remove(key);artworkTasks.remove(key);if(isDestroyed())return;if(bitmap!=null){for(ImageView target:targets)target.postOnAnimation(()->{if(!isDestroyed()&&target.isAttachedToWindow()&&key.equals(artworkKeys.get(target)))target.setImageBitmap(bitmap);});}else if(onError!=null)onError.run();});}));
+        if(isDestroyed())return;String key=url+"|"+targetWidth;if(!key.equals(artworkKeys.get(view))){detachArtwork(view);artworkKeys.put(view,key);}artworkUrls.put(view,url);if(onError!=null)artworkErrors.put(view,onError);if(onLoaded!=null)artworkLoaded.put(view,onLoaded);
+        android.graphics.Bitmap cached=images.get(key);if(cached!=null){view.setImageBitmap(cached);Runnable loaded=artworkLoaded.remove(view);if(loaded!=null)loaded.run();return;}
+        List<ImageView> waiting=pendingImages.get(key);if(waiting==null){waiting=new ArrayList<>();pendingImages.put(key,waiting);startArtworkLoad(key,url,targetWidth,waiting);}
+        if(!waiting.contains(view))waiting.add(view);
     }
     private void showDetail(Anime anime) {
         prefetchScore(anime.url(),anime.title());cancelForeground();cancelSuggestions();int token=++requestGeneration; header.setVisibility(View.GONE); finder.setVisibility(View.GONE); content.removeAllViews();TvRowsView rows=new TvRowsView(this);LinearLayout panel=rows.model;detailView=rows;rows.setBackgroundColor(TvUi.BG);rows.grid.setPadding(dp(24),dp(10),dp(24),0);rows.grid.setClipToPadding(false);content.addView(rows,new LinearLayout.LayoutParams(-1,-1)); TextView loading=text("Cargando "+anime.title()+"…",22);loading.setTextColor(TvUi.MUTED);loading.setPadding(dp(10),dp(18),dp(4),dp(8)); panel.addView(loading);
@@ -632,7 +650,7 @@ public class MainActivity extends Activity {
     LinearLayout button(String value,String icon,Runnable action) { return TvUi.button(this,value,icon,action); }
     private void addAction(LinearLayout parent,View child) { LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(-2,-2); p.setMargins(dp(4),dp(4),dp(4),dp(4)); parent.addView(child,p); }
     @Override protected void onPause(){voiceActive=false;if(speech!=null)speech.cancel();super.onPause();}
-    @Override protected void onDestroy() { ProtectedPages.detach(this); ++requestGeneration; cancelForeground();cancelSuggestions();suggestions.shutdownNow();controls.shutdownNow();preload.shutdownNow();io.shutdownNow();if(newEpisodesTracker!=null)newEpisodesTracker.shutdown();for(Future<?> task:artworkTasks.values())task.cancel(true);artworkTasks.clear();pendingImages.clear();artworkKeys.clear();art.shutdownNow();metadata.shutdownNow();if(speech!=null)speech.destroy(); main.removeCallbacksAndMessages(null); super.onDestroy(); }
+    @Override protected void onDestroy() { ProtectedPages.detach(this); ++requestGeneration; cancelForeground();cancelSuggestions();suggestions.shutdownNow();controls.shutdownNow();preload.shutdownNow();io.shutdownNow();if(newEpisodesTracker!=null)newEpisodesTracker.shutdown();for(Future<?> task:artworkTasks.values())task.cancel(true);artworkTasks.clear();pendingImages.clear();artworkKeys.clear();artworkUrls.clear();artworkLoaded.clear();artworkErrors.clear();art.shutdownNow();metadata.shutdownNow();if(speech!=null)speech.destroy(); main.removeCallbacksAndMessages(null); super.onDestroy(); }
 }
 
 
