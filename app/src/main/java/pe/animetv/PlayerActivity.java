@@ -42,6 +42,10 @@ public class PlayerActivity extends Activity {
     private final SeekBurst seekBurst=new SeekBurst();
     private long requestedPosition=0,startedAt;
     private boolean suggested=false,firstFrame=false,controlsVisible=false,foreground=true,leftContinue=false,progressSavedOnce=false;private long lastProgressSave;
+    private int autoNextRemaining=0;
+    private final Runnable autoNextTick=new Runnable(){@Override public void run(){if(autoNextRemaining<=0||!foreground)return;autoNextRemaining--;if(autoNextRemaining<=0){autoNextRemaining=0;nextEpisode();return;}showAutoNextNotice();main.postDelayed(this,1000);}};
+    private void showAutoNextNotice(){main.removeCallbacks(hideNotice);status.setText("Siguiente episodio en "+autoNextRemaining+" s · Pulsa Atrás para cancelar");status.setVisibility(View.VISIBLE);}
+    private void cancelAutoNext(){main.removeCallbacks(autoNextTick);autoNextRemaining=0;}
     private Server activeServer;
     private Server returningServer;
     private Stream activeStream;
@@ -107,7 +111,7 @@ public class PlayerActivity extends Activity {
     private void loadEpisode() {
         cancelExtraction();
         updateEpisodeHeading();
-        int token=++generation; startedAt=SystemClock.elapsedRealtime(); suggested=false; lastFailure=""; attempted.clear();retriedServers.clear(); activeServer=null; activeStream=null; servers=List.of(); firstFrame=false; leftContinue=false; progressSavedOnce=false; lastProgressSave=0;
+        cancelAutoNext();int token=++generation; startedAt=SystemClock.elapsedRealtime(); suggested=false; lastFailure=""; attempted.clear();retriedServers.clear(); activeServer=null; activeStream=null; servers=List.of(); firstFrame=false; leftContinue=false; progressSavedOnce=false; lastProgressSave=0;
         releasePlayer(); notice("Buscando servidores…");
         Episode episode=new Episode(names.get(index),episodes.get(index));
         extractionTask=io.submit(()-> { try { List<Server> result=source.servers(episode);
@@ -279,12 +283,14 @@ public class PlayerActivity extends Activity {
     private void suggestNext() {
         if(suggested)return; suggested=true;
         if(index+1>=episodes.size()) { notice("Has llegado al último episodio disponible."); return; }
+        int wait=store.autoNext();
+        if(wait>0){autoNextRemaining=wait;showAutoNextNotice();main.postDelayed(autoNextTick,1000);return;}
         new AlertDialog.Builder(this).setTitle("Episodio terminado").setMessage("¿Quieres ver el siguiente episodio?").setNegativeButton("Quedarme aquí",null).setPositiveButton("Ver siguiente",(d,n)->nextEpisode()).show();
     }
     private void nextEpisode() { changeEpisode(index+1); }
     private String animeUrl(){return getIntent().getStringExtra("animeUrl");}
     private String animeTitle(){return getIntent().getStringExtra("title");}
-    private void changeEpisode(int target) { if(target<0 || target>=episodes.size())return; rememberPosition(); index=target;store.lastEpisode(animeUrl(),episodes.get(index));store.lastEpisodeName(animeUrl(),names.get(index));store.rememberAnime(new Anime(animeTitle(),animeUrl(),"")); requestedPosition=store.position(episodes.get(index)); showControls(false); loadEpisode(); }
+    private void changeEpisode(int target) { if(target<0 || target>=episodes.size())return; cancelAutoNext();rememberPosition(); index=target;store.lastEpisode(animeUrl(),episodes.get(index));store.lastEpisodeName(animeUrl(),names.get(index));store.rememberAnime(new Anime(animeTitle(),animeUrl(),"")); requestedPosition=store.position(episodes.get(index)); showControls(false); loadEpisode(); }
     private void updateTimeline() { if(player==null||clock==null||seek==null)return;long d=player.getDuration(),p=player.getCurrentPosition();clock.setText(format(p));if(totalClock!=null)totalClock.setText(format(d));if(!seek.isPressed())seek.setProgress(d>0?(int)Math.min(1000,p*1000/d):0); }
     private void scheduleControlsHide(){main.removeCallbacks(hideControls);if(controlsVisible&&foreground&&getWindow().getDecorView().hasWindowFocus())main.postDelayed(hideControls,5000);}
     @Override public void onWindowFocusChanged(boolean focused){super.onWindowFocusChanged(focused);if(focused){restoreActionFocus();scheduleControlsHide();}else main.removeCallbacks(hideControls);}
@@ -312,7 +318,7 @@ public class PlayerActivity extends Activity {
         if(event.getAction()==KeyEvent.ACTION_DOWN && event.getKeyCode()==KeyEvent.KEYCODE_MEDIA_PAUSE) { if(player!=null && player.getPlayWhenReady() && event.getRepeatCount()==0)toggle(); return true; }
         return super.dispatchKeyEvent(event);
     }
-    @Override public void onBackPressed() { if(controlsVisible) showControls(false); else super.onBackPressed(); }
+    @Override public void onBackPressed() { if(autoNextRemaining>0){cancelAutoNext();notice("Siguiente episodio cancelado.");hideNoticeLater();showControls(true);return;} if(controlsVisible) showControls(false); else super.onBackPressed(); }
     private int dp(int n) { return TvUi.dp(this,n); }
     private LinearLayout add(String label,String icon,Runnable action) { LinearLayout b=TvUi.button(this,"",icon,action);android.graphics.drawable.GradientDrawable idleCircle=TvUi.background(this,0xE6232D3D,0);idleCircle.setShape(android.graphics.drawable.GradientDrawable.OVAL);idleCircle.setStroke(dp(1),0x40FFFFFF);b.setBackground(idleCircle);b.setContentDescription(label);b.setTag(label);LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(dp(50),dp(50));p.setMargins(dp(7),dp(4),dp(7),dp(4));actions.addView(b,p);b.setOnFocusChangeListener((v,focused)->{android.graphics.drawable.GradientDrawable circle=TvUi.background(this,focused?0xFF34465C:0xE6232D3D,0);circle.setShape(android.graphics.drawable.GradientDrawable.OVAL);circle.setStroke(dp(focused?2:1),focused?TvUi.ACCENT2:0x40FFFFFF);v.setBackground(circle);if(focused)actionHint.setText(label);});return b; }
     private void notice(String message) { main.removeCallbacks(hideNotice); status.setText(message); status.setVisibility(View.VISIBLE); }
@@ -320,7 +326,7 @@ public class PlayerActivity extends Activity {
     private void hideNoticeLater() { main.removeCallbacks(hideNotice); main.postDelayed(hideNotice,1800); }
     private String format(long ms) { if(ms<0)return "--:--"; long sec=ms/1000; return String.format(Locale.ROOT,"%d:%02d",sec/60,sec%60); }
     private void releasePlayer() { seekBurst.reset(); main.removeCallbacks(timeout); main.removeCallbacks(extractionTimeout); main.removeCallbacks(videoTimeout); main.removeCallbacks(rebuffering); if(player!=null) { ExoPlayer old=player; player=null; surface.setPlayer(null); old.release(); } }
-    @Override protected void onPause() { returningServer=activeServer;returningPaused=player!=null&&!player.getPlayWhenReady();foreground=false; main.removeCallbacks(hideControls);rememberPosition();++generation;cancelExtraction();releasePlayer(); if(surface!=null)surface.onPause(); super.onPause(); }
+    @Override protected void onPause() { cancelAutoNext(); returningServer=activeServer;returningPaused=player!=null&&!player.getPlayWhenReady();foreground=false; main.removeCallbacks(hideControls);rememberPosition();++generation;cancelExtraction();releasePlayer(); if(surface!=null)surface.onPause(); super.onPause(); }
     @Override protected void onResume() { super.onResume(); if(surface!=null)surface.onResume(); if(!foreground) { foreground=true; startedAt=SystemClock.elapsedRealtime(); Server previous=returningServer;returningServer=null; if(previous!=null && activeStream!=null && PlaybackRecovery.reuse(resolvedAt,startedAt)){long originalResolution=resolvedAt;startStream(previous,activeStream);resolvedAt=originalResolution;}else if(previous!=null){source.invalidate(previous,episodes.get(index));selectServer(previous);}else loadEpisode(); }scheduleControlsHide(); }
     @Override protected void onSaveInstanceState(Bundle out) { out.putInt("index",index); super.onSaveInstanceState(out); }
     @Override protected void onDestroy() { ProtectedPages.detach(this); ++generation; main.removeCallbacksAndMessages(null); releasePlayer(); io.shutdownNow(); super.onDestroy(); }

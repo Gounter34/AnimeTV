@@ -115,9 +115,19 @@ public class PlayerControlTest {
   activity.dispatchKeyEvent(new KeyEvent(KeyEvent.ACTION_DOWN,KeyEvent.KEYCODE_MEDIA_PAUSE));assertFalse(playing);
   activity.dispatchKeyEvent(new KeyEvent(KeyEvent.ACTION_DOWN,KeyEvent.KEYCODE_MEDIA_PAUSE));assertFalse(playing);
  }
- @Test public void advancingToEndSuggestsNextEpisode()throws Exception{
-  position=1498000;activity.dispatchKeyEvent(new KeyEvent(KeyEvent.ACTION_DOWN,KeyEvent.KEYCODE_DPAD_RIGHT));
-  assertEquals(1500000,position);android.app.AlertDialog dialog=org.robolectric.shadows.ShadowAlertDialog.getLatestAlertDialog();assertNotNull(dialog);assertTrue(dialog.isShowing());dialog.dismiss();
+ @Test public void advancingToEndAsksWhenAutoNextIsDisabled()throws Exception{
+  new Store(activity).autoNext(0);position=1498000;activity.dispatchKeyEvent(new KeyEvent(KeyEvent.ACTION_DOWN,KeyEvent.KEYCODE_DPAD_RIGHT));
+  assertEquals(1500000,position);android.app.AlertDialog dialog=org.robolectric.shadows.ShadowAlertDialog.getLatestAlertDialog();assertNotNull(dialog);assertTrue(dialog.isShowing());dialog.dismiss();new Store(activity).autoNext(10);
+ }
+ @Test public void autoNextCountsDownAndBackCancelsBeforeChangingEpisode()throws Exception{
+  Store store=(Store)get("store");store.autoNext(10);position=1500000;activity.dispatchKeyEvent(new KeyEvent(KeyEvent.ACTION_DOWN,KeyEvent.KEYCODE_DPAD_RIGHT));
+  assertTrue(((TextView)get("status")).getText().toString().contains("Siguiente episodio en 10 s"));assertEquals(1,get("index"));
+  Shadows.shadowOf(android.os.Looper.getMainLooper()).idleFor(java.time.Duration.ofSeconds(9));assertEquals(1,get("index"));assertTrue(((TextView)get("status")).getText().toString().contains("1 s"));
+  activity.onBackPressed();assertTrue(((TextView)get("status")).getText().toString().contains("cancelado"));Shadows.shadowOf(android.os.Looper.getMainLooper()).idleFor(java.time.Duration.ofSeconds(3));assertEquals(1,get("index"));
+ }
+ @Test public void autoNextAdvancesAfterCountdown()throws Exception{
+  Store store=(Store)get("store");store.autoNext(10);position=1500000;activity.dispatchKeyEvent(new KeyEvent(KeyEvent.ACTION_DOWN,KeyEvent.KEYCODE_DPAD_RIGHT));
+  assertEquals(1,get("index"));Shadows.shadowOf(android.os.Looper.getMainLooper()).idleFor(java.time.Duration.ofSeconds(10));assertEquals(2,get("index"));store.autoNext(10);
  }
  @Test public void resizeModeIsAppliedPersistedAndRestoredByPlayer()throws Exception{
   Store store=(Store)get("store");androidx.media3.ui.PlayerView view=(androidx.media3.ui.PlayerView)get("surface");

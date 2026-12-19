@@ -43,6 +43,9 @@ public final class Store {
     public void publication(String url,String value){if(!value.isBlank())p.edit().putString("publication:"+url,value).apply();}
     public int seconds(String key) { return p.getInt(key, key.equals("timeline")?30:key.equals("forward") || key.equals("backward") ? 5 : 85); }
     public void seconds(String key, int value) { p.edit().putInt(key, Math.max(1, Math.min(value, 600))).apply(); }
+    /** Segundos de margen antes de pasar automáticamente al siguiente episodio; 0 lo desactiva. */
+    public int autoNext(){return p.getInt("auto-next",10);}
+    public void autoNext(int value){p.edit().putInt("auto-next",Math.max(0,Math.min(value,120))).apply();}
     public String language() { return p.getString("language","SUB"); }
     public void language(String language) { p.edit().putString("language",language).apply(); }
     public boolean automatic() { return p.getBoolean("automatic", true); }
@@ -175,6 +178,57 @@ public final class Store {
         JSONArray a=favorites(); for(int i=0;i<a.length();i++) try { if(a.getJSONObject(i).optString("category").equals(oldName)) a.getJSONObject(i).put("category",newName); } catch(JSONException ignored) {}
         p.edit().putString("categories",new JSONArray(names).toString()).putString("favorites",a.toString()).apply();
     }
+    public record BackupSummary(int favorites,int history,int episodes){}
+    private static final Set<String> BACKUP_EXACT=Set.of("categories","favorites","history");
+    private static final List<String> BACKUP_TEXT=List.of("last-episode:","last-episode-name:","type:","poster:","status:","publication:","backdrop:","banner:");
+    private static final List<String> BACKUP_LONG=List.of("position:","duration:","status-time:");
+    private static boolean backupKey(String key){
+        if(key==null)return false;if(BACKUP_EXACT.contains(key))return true;
+        return matchesPrefix(key,BACKUP_TEXT)||matchesPrefix(key,BACKUP_LONG)||key.startsWith("watched:")||key.startsWith("score:");
+    }
+    /** Copia portátil de favoritos, categorías, Seguir viendo y progreso; no incluye ajustes de reproducción. */
+    public String exportBackup(){
+        JSONObject root=new JSONObject(),data=new JSONObject();
+        try{
+            root.put("app","AnimeTV");root.put("format",1);root.put("exportedAt",System.currentTimeMillis());
+            Map<String,?> all=p.getAll();List<String> keys=new ArrayList<>(all.keySet());Collections.sort(keys);
+            for(String key:keys){if(!backupKey(key))continue;Object value=all.get(key);if(value instanceof Set)value=new JSONArray((Set<?>)value);data.put(key,value);}
+            root.put("data",data);
+        }catch(JSONException ignored){}
+        return root.toString();
+    }
+    private static JSONObject backupData(String json)throws JSONException{
+        if(json==null||json.isBlank())throw new JSONException("Copia vacía");
+        JSONObject root=new JSONObject(json);
+        if(!"AnimeTV".equals(root.optString("app"))||root.optInt("format",0)!=1)throw new JSONException("Formato no reconocido");
+        JSONObject data=root.optJSONObject("data");if(data==null)throw new JSONException("Faltan datos");
+        return data;
+    }
+    private static JSONArray backupArray(JSONObject data,String key){
+        Object value=data.opt(key);if(value instanceof JSONArray)return (JSONArray)value;
+        if(value instanceof String)try{return new JSONArray((String)value);}catch(JSONException ignored){}
+        return new JSONArray();
+    }
+    private static BackupSummary summarizeBackup(JSONObject data){
+        JSONArray favorites=backupArray(data,"favorites"),history=backupArray(data,"history");Set<String> episodes=new HashSet<>();
+        Iterator<String> keys=data.keys();while(keys.hasNext()){String key=keys.next();for(String prefix:new String[]{"position:","duration:","watched:"})if(key.startsWith(prefix))episodes.add(key.substring(prefix.length()));}
+        return new BackupSummary(favorites.length(),history.length(),episodes.size());
+    }
+    public static BackupSummary inspectBackup(String json)throws JSONException{return summarizeBackup(backupData(json));}
+    public BackupSummary importBackup(String json)throws JSONException{
+        JSONObject data=backupData(json);BackupSummary summary=summarizeBackup(data);SharedPreferences.Editor edit=p.edit();
+        for(String key:new ArrayList<>(p.getAll().keySet()))if(backupKey(key))edit.remove(key);
+        Iterator<String> keys=data.keys();while(keys.hasNext()){
+            String key=keys.next();
+            if(!backupKey(key))continue;
+            if(BACKUP_EXACT.contains(key)||matchesPrefix(key,BACKUP_TEXT))edit.putString(key,data.optString(key,""));
+            else if(matchesPrefix(key,BACKUP_LONG))edit.putLong(key,data.optLong(key,0));
+            else if(key.startsWith("watched:"))edit.putBoolean(key,data.optBoolean(key,false));
+            else if(key.startsWith("score:"))edit.putFloat(key,(float)data.optDouble(key,0));
+        }
+        edit.apply();pruneMetadata();return summary;
+    }
+    private static boolean matchesPrefix(String key,List<String> prefixes){for(String prefix:prefixes)if(key.startsWith(prefix))return true;return false;}
 }
 
 

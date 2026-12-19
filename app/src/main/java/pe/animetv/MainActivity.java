@@ -18,14 +18,18 @@ import pe.animetv.Models.Filter;
 public class MainActivity extends Activity {
     final ExecutorService io=Executors.newFixedThreadPool(2),art=Executors.newFixedThreadPool(3),metadata=Executors.newFixedThreadPool(2);
     AnimeCards cards;
+    ArtworkLoader artwork;
+    SettingsScreen settingsScreen;
+    LibraryScreen library;
+    BackupController backup;
     private NewEpisodesTracker newEpisodesTracker;
-    private final Map<String,List<ImageView>> pendingImages=new HashMap<>();private final Map<String,Future<?>> artworkTasks=new HashMap<>();private final Map<ImageView,String> artworkKeys=new IdentityHashMap<>();private final Map<ImageView,String> artworkUrls=new IdentityHashMap<>();private final Map<ImageView,Runnable> artworkLoaded=new IdentityHashMap<>();private final Map<ImageView,Runnable> artworkErrors=new IdentityHashMap<>(); private final Set<String> externalBackdropRequests=java.util.concurrent.ConcurrentHashMap.newKeySet(); private android.speech.SpeechRecognizer speech; private boolean voicePending,voiceActive;
+    final Map<String,List<ImageView>> pendingImages=new HashMap<>();final Map<String,Future<?>> artworkTasks=new HashMap<>();final Map<ImageView,String> artworkKeys=new IdentityHashMap<>();final Map<ImageView,String> artworkUrls=new IdentityHashMap<>();final Map<ImageView,Runnable> artworkLoaded=new IdentityHashMap<>();final Map<ImageView,Runnable> artworkErrors=new IdentityHashMap<>(); private final Set<String> externalBackdropRequests=java.util.concurrent.ConcurrentHashMap.newKeySet(); private android.speech.SpeechRecognizer speech; private boolean voicePending,voiceActive;
     private final List<Runnable> progressRefresh=new ArrayList<>();
     @Override protected void onResume(){super.onResume();if(store!=null)store.pruneContinueWatching();refreshProgress();refreshLibrarySections();refreshNewEpisodes();}
-    private String homeLibraryState(){return store.history().toString()+"|"+store.newEpisodesSignature();}
-    private String favoritesScreenState(){return store.favorites().toString()+"|"+store.newEpisodesSignature();}
+    String homeLibraryState(){return store.history().toString()+"|"+store.newEpisodesSignature();}
+    String favoritesScreenState(){return store.favorites().toString()+"|"+store.newEpisodesSignature();}
     /** Favorites currently airing are checked in the background; a newer last episode raises the "Nuevo" flag. */
-    private void refreshNewEpisodes(){
+    void refreshNewEpisodes(){
         final long generation=requestGeneration;
         newEpisodesTracker.refresh(()->{if(isDestroyed()||detailView!=null||generation!=requestGeneration)return;if(section.equals("Inicio")){View focused=root.findFocus();Object tag=focused==null?null:focused.getTag();boolean restore=!header.hasFocus();home();if(restore&&catalogView instanceof TvRowsView){TvRowsView rows=(TvRowsView)catalogView;main.post(()->{if(detailView!=null||catalogView!=rows)return;View target=libraryCard(rows,tag);if(target==null)target=libraryCard(rows,null);if(target!=null)rows.restoreFocus(target);});}}else if(section.equals("Favoritos")&&!favoriteState.equals(favoritesScreenState()))showFavorites();});
     }
@@ -48,17 +52,17 @@ public class MainActivity extends Activity {
     void observeProgress(View view,Runnable refresh){refresh.run();view.addOnAttachStateChangeListener(new View.OnAttachStateChangeListener(){public void onViewDetachedFromWindow(View v){progressRefresh.remove(refresh);}public void onViewAttachedToWindow(View v){if(!progressRefresh.contains(refresh))progressRefresh.add(refresh);refresh.run();}});}
     private Recommendations recommendationLoader;
     private final ExecutorService suggestions=Executors.newSingleThreadExecutor();
-    private Future<?> suggestionsTask,foregroundTask,filtersTask,warmTask;
+    Future<?> suggestionsTask,foregroundTask,filtersTask,warmTask;
     private final ExecutorService controls=Executors.newSingleThreadExecutor(),preload=Executors.newSingleThreadExecutor();
     private boolean filtersLoading;private int filtersGeneration;private Dialog filtersDialog;
     private void cancelForeground(){if(foregroundTask!=null){foregroundTask.cancel(true);foregroundTask=null;}if(filtersTask!=null){filtersTask.cancel(true);filtersTask=null;}filtersLoading=false;filtersGeneration++;if(warmTask!=null){warmTask.cancel(true);warmTask=null;}if(filtersDialog!=null){filtersDialog.dismiss();filtersDialog=null;}}
     private void cancelSuggestions(){if(suggestionsTask!=null){suggestionsTask.cancel(true);suggestionsTask=null;}}
-    private final TimedCache<List<RecentEpisode>> recentCache=new TimedCache<>(1,300000);
-    private final TimedCache<List<CalendarEntry>> calendarCache=new TimedCache<>(1,300000);
+    final TimedCache<List<RecentEpisode>> recentCache=new TimedCache<>(1,300000);
+    final TimedCache<List<CalendarEntry>> calendarCache=new TimedCache<>(1,300000);
     private final TimedCache<List<Anime>> catalogCache=new TimedCache<>(6,300000);
     private record SectionSnapshot(View view,View banner,int page,long time,String history){}
     private final LinkedHashMap<String,SectionSnapshot> sections=new LinkedHashMap<>(4,.75f,true);
-    private boolean sectionReady;private String homeHistory="",favoriteState="";private long sectionBorn;
+    boolean sectionReady;String homeHistory="",favoriteState="";private long sectionBorn;
     private void navigate(String name,Runnable loader){
         if(name.equals(section)&&detailView==null&&sectionReady&&android.os.SystemClock.elapsedRealtime()-sectionBorn<300000)return;
         if(detailView==null&&sectionReady&&List.of("Inicio","Catálogo","Calendario").contains(section)){
@@ -76,16 +80,17 @@ public class MainActivity extends Activity {
     protected Source createSource() { return Sources.create(store.source(),adultMode); }
     private final Map<String,String> filters=new LinkedHashMap<>();
     Store store;
-    private LinearLayout root,content,header,finder;
+    LinearLayout root,content,header,finder;
     private EditText search; private View searchButton;
     View catalogView,detailView,returnFocus,sectionBanner;
-    private int requestGeneration=0,page=1; private boolean pendingCatalogFocus,pendingEntryFocus,focusFavoritesTab;
-    private String query="",section="Inicio",favoriteCategory="Por defecto";
-    private final android.util.LruCache<String,android.graphics.Bitmap> images=new android.util.LruCache<>(24*1024*1024) {
+    int requestGeneration=0,page=1; boolean pendingCatalogFocus,pendingEntryFocus,focusFavoritesTab;
+    String query="",section="Inicio",favoriteCategory="Por defecto";
+    final android.util.LruCache<String,android.graphics.Bitmap> images=new android.util.LruCache<>(24*1024*1024) {
         protected int sizeOf(String key,android.graphics.Bitmap bitmap) { return bitmap.getByteCount(); }
     };
     private final Map<String,List<Runnable>> scoreWaiters=new HashMap<>();
-    void showRating(TextView view,float score){String value=String.format(Locale.ROOT,"%.1f",score);view.setText("★ "+value);view.setContentDescription("Puntuación "+value+" de 10");view.setVisibility(View.VISIBLE);}
+    static final String NO_SCORE="★ -,-";
+    void showRating(TextView view,float score){if(score<=0){view.setText(NO_SCORE);view.setContentDescription("Sin puntuación disponible");view.setVisibility(View.VISIBLE);return;}String value=String.format(Locale.ROOT,"%.1f",score);view.setText("★ "+value);view.setContentDescription("Puntuación "+value+" de 10");view.setVisibility(View.VISIBLE);}
     /** Starts rating lookup when a detail screen opens; cards only reuse cached values. */
     void prefetchScore(String url,String title){if(store.score(url)>0||!Sources.realUrl(url,adultMode)||title==null||title.isBlank()||scoreWaiters.containsKey(url))return;requestScore(url,title,()->{});}
     /** One AniList lookup per anime URL, shared by every visible card and the detail screen. */
@@ -101,13 +106,13 @@ public class MainActivity extends Activity {
     private int logoTaps;private long logoWindowStart;
     private void configureMode(boolean adult){
         adultMode=adult;store=new Store(this,adult,Sources.defaultId(adult));store.pruneMetadata();
-        source=createSource();cards=new AnimeCards(this);recommendationLoader=new Recommendations(source);
+        source=createSource();cards=new AnimeCards(this);artwork=new ArtworkLoader(this);settingsScreen=new SettingsScreen(this);library=new LibraryScreen(this);backup=new BackupController(this);recommendationLoader=new Recommendations(source);
         newEpisodesTracker=new NewEpisodesTracker(store,main);
     }
     private void prepareModeSwitch(){
         cancelForeground();cancelSuggestions();++requestGeneration;
         if(newEpisodesTracker!=null)newEpisodesTracker.shutdown();
-        for(Future<?> task:artworkTasks.values())task.cancel(true);artworkTasks.clear();pendingImages.clear();artworkKeys.clear();artworkUrls.clear();artworkLoaded.clear();artworkErrors.clear();
+        if(artwork!=null)artwork.clear();
         if(speech!=null)speech.cancel();voiceActive=false;
         progressRefresh.clear();scoreWaiters.clear();sections.clear();recentCache.clear();calendarCache.clear();catalogCache.clear();externalBackdropRequests.clear();
         sectionBanner=null;catalogView=null;detailView=null;returnFocus=null;sectionReady=false;
@@ -125,7 +130,7 @@ public class MainActivity extends Activity {
         if(logoTaps==0||now-logoWindowStart>LOGO_TAP_WINDOW_MS){logoTaps=0;logoWindowStart=now;}
         if(++logoTaps>=LOGO_TAPS){logoTaps=0;confirmModeSwitch();}
     }
-    private void confirmModeSwitch(){
+    void confirmModeSwitch(){
         boolean leaving=adultMode;
         new AlertDialog.Builder(this).setTitle(leaving?"Salir del modo +18":"Modo +18")
             .setMessage(leaving?"\u00bfQuieres salir del modo +18 y volver a AnimeTV?":"Est\u00e1s ingresando al modo +18 de la app. \u00bfSeguro que quieres continuar?")
@@ -152,7 +157,7 @@ public class MainActivity extends Activity {
         content=column(); content.setPadding(dp(6),0,dp(8),0); mainArea.addView(content,new LinearLayout.LayoutParams(-1,0,1));applySafeArea();menuExpanded(header.hasFocus());if(openCatalog)loadCatalog(1);else home();
     }
     private void nav(String label,String icon,Runnable action) { LinearLayout b=button(label,icon,()->navigate(label,action));b.setGravity(Gravity.CENTER_VERTICAL);b.setPadding(dp(12),dp(12),dp(8),dp(12));b.setTag(label);b.setOnFocusChangeListener((v,focused)->{TvUi.refreshFocus(v);if(focused)menuExpanded(true);else main.post(()->menuExpanded(header.hasFocus()));});b.setOnKeyListener((v,key,event)->{if(key==KeyEvent.KEYCODE_DPAD_RIGHT&&event.getAction()==KeyEvent.ACTION_DOWN){if(section.equals("Catálogo")){pendingCatalogFocus=!focusFirstCatalogAnime();}else enterSectionContent();return true;}return false;});TextView caption=(TextView)b.getChildAt(1);caption.setSingleLine(true);caption.setTextSize(16);caption.setTypeface(null,android.graphics.Typeface.BOLD);caption.setLayoutParams(new LinearLayout.LayoutParams(0,-2,1));LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(-1,-2);p.setMargins(0,dp(4),0,dp(4));header.addView(b,p); }
-    private LinearLayout begin(String name) {
+    LinearLayout begin(String name) {
         cancelForeground();cancelSuggestions();++requestGeneration;sectionReady=false;sectionBorn=android.os.SystemClock.elapsedRealtime(); pendingCatalogFocus=false;pendingEntryFocus=false;section=name; detailView=null; returnFocus=null; header.setVisibility(View.VISIBLE); finder.setVisibility(name.equals("Catálogo")?View.VISIBLE:View.GONE);
         for(int i=1;i<header.getChildCount();i++) { View v=header.getChildAt(i); v.setSelected(name.equals(v.getTag())); TvUi.refreshFocus(v); }
         content.removeAllViews();TvRowsView rows=new TvRowsView(this);content.addView(rows,new LinearLayout.LayoutParams(-1,0,1));catalogView=rows;sectionBanner=null;return rows.model;
@@ -162,7 +167,7 @@ public class MainActivity extends Activity {
         LinearLayout brand=(LinearLayout)header.getChildAt(0);brand.setGravity(expanded?Gravity.CENTER_VERTICAL:Gravity.CENTER);brand.getChildAt(1).setVisibility(expanded?View.VISIBLE:View.GONE);
         for(int n=1;n<header.getChildCount();n++){LinearLayout item=(LinearLayout)header.getChildAt(n);item.setGravity(expanded?Gravity.CENTER_VERTICAL:Gravity.CENTER);item.getChildAt(1).setVisibility(expanded?View.VISIBLE:View.GONE);item.setPadding(expanded?dp(12):0,expanded?dp(12):0,expanded?dp(8):0,expanded?dp(12):0);LinearLayout.LayoutParams iconParams=(LinearLayout.LayoutParams)item.getChildAt(0).getLayoutParams();iconParams.leftMargin=0;iconParams.rightMargin=expanded?dp(7):0;item.getChildAt(0).setLayoutParams(iconParams);}
     }
-    private void title(LinearLayout body,String title,String subtitle){
+    void title(LinearLayout body,String title,String subtitle){
         LinearLayout banner=column();banner.setPadding(0,dp(16),0,dp(8));
         LinearLayout top=row();top.setGravity(Gravity.CENTER_VERTICAL);
         View dot=new View(this);GradientDrawable dotBg=new GradientDrawable();dotBg.setShape(GradientDrawable.OVAL);dotBg.setColor(TvUi.ACCENT2);dot.setBackground(dotBg);LinearLayout.LayoutParams dotSize=new LinearLayout.LayoutParams(dp(9),dp(9));dotSize.rightMargin=dp(12);top.addView(dot,dotSize);
@@ -174,7 +179,7 @@ public class MainActivity extends Activity {
         TextView sub=text(subtitle,15);sub.setTextColor(TvUi.MUTED);sub.setPadding(dp(21),dp(4),dp(4),dp(2));banner.addView(sub);
         if(body instanceof TvRowsView.RowModel){sectionBanner=banner;body.addView(banner,0,new LinearLayout.LayoutParams(-1,-2));}else body.addView(banner);
     }
-    private LinearLayout sectionHeader(String title,String meta){
+    LinearLayout sectionHeader(String title,String meta){
         LinearLayout head=row();head.setGravity(Gravity.CENTER_VERTICAL);head.setPadding(0,dp(6),0,dp(2));
         View dot=new View(this);GradientDrawable dotBg=new GradientDrawable();dotBg.setShape(GradientDrawable.OVAL);dotBg.setColor(TvUi.ACCENT2);dot.setBackground(dotBg);LinearLayout.LayoutParams dotSize=new LinearLayout.LayoutParams(dp(9),dp(9));dotSize.rightMargin=dp(11);head.addView(dot,dotSize);
         TextView label=text(title,24);label.setTypeface(null,android.graphics.Typeface.BOLD);label.setPadding(dp(0),dp(3),dp(12),dp(3));head.addView(label);
@@ -182,110 +187,16 @@ public class MainActivity extends Activity {
         View line=new View(this);line.setBackground(TvUi.gradient(this,0x24FFFFFF,0x00FFFFFF,0,0));LinearLayout.LayoutParams lineSize=new LinearLayout.LayoutParams(0,Math.max(1,dp(1)),1);lineSize.leftMargin=dp(6);head.addView(line,lineSize);
         return head;
     }
-    private void continueWatching(LinearLayout body,JSONArray history){
-        LinearLayout line=shelf(body);for(int n=0;n<Math.min(10,history.length());n++){
-            JSONObject a=history.optJSONObject(n);if(a==null)continue;Anime anime=new Anime(a.optString("title"),a.optString("url"),a.optString("image"));
-            String last=store.lastEpisode(anime.url()),artwork=store.backdrop(anime.url());
-            if(!last.isBlank()&&store.finished(last))continue;
-            FrameLayout card=(FrameLayout)landscape(anime.title(),"",artwork.isBlank()?anime.image():artwork,()->{returnFocus=root.findFocus();showDetail(anime);});
-            final int historyIndex=n;card.setTag("continue:"+anime.url());LongOk.bind(card,held->removeContinueMenu(anime,historyIndex,held));
-            TextView label=(TextView)card.getChildAt(2);label.setMaxLines(2);label.setTextSize(17);label.setPadding(dp(14),dp(8),dp(14),dp(12));
-            LinearLayout origin=SourceBrand.badge(this,Sources.forUrl(anime.url(),source,adultMode),10);android.graphics.drawable.GradientDrawable chipBg=TvUi.background(this,0xB30A0E16,0x1FFFFFFF);chipBg.setCornerRadius(dp(14));chipBg.setStroke(dp(1),0x1FFFFFFF);origin.setBackground(chipBg);origin.setPadding(dp(8),dp(4),dp(11),dp(4));FrameLayout.LayoutParams badge=new FrameLayout.LayoutParams(-2,-2,Gravity.TOP|Gravity.START);badge.setMargins(dp(12),dp(12),dp(9),0);card.addView(origin,badge);
-            LinearLayout episodeBadge=row();episodeBadge.setTag("continue-episode");episodeBadge.setGravity(Gravity.CENTER_VERTICAL);episodeBadge.setPadding(dp(8),dp(4),dp(11),dp(4));android.graphics.drawable.GradientDrawable episodeBg=TvUi.background(this,0xB30A0E16,0x1FFFFFFF);episodeBg.setCornerRadius(dp(14));episodeBg.setStroke(dp(1),0x1FFFFFFF);episodeBadge.setBackground(episodeBg);TextView episodeLabel=TvUi.text(this,"",10,TvUi.TEXT);episodeLabel.setSingleLine(true);episodeBadge.addView(episodeLabel);FrameLayout.LayoutParams episodeBadgeSize=new FrameLayout.LayoutParams(-2,-2,Gravity.TOP|Gravity.END);episodeBadgeSize.setMargins(dp(9),dp(12),dp(12),0);card.addView(episodeBadge,episodeBadgeSize);
-            observeProgress(card,()->{String current=store.lastEpisode(anime.url());long duration=store.duration(current),position=store.position(current);label.setText(continueLabel(anime.title(),duration>0?Math.max(0,(duration-position)/60000)+" min restantes":""));String chapter=store.lastEpisodeName(anime.url());if(chapter.isBlank())chapter=episodeFromUrl(current);episodeLabel.setText(chapter);episodeBadge.setVisibility(chapter.isBlank()?View.GONE:View.VISIBLE);episodeBadge.setContentDescription(chapter.isBlank()?"":("Capítulo en curso: "+chapter));});
-            addProgress(card,()->store.lastEpisode(anime.url()));LinearLayout.LayoutParams size=new LinearLayout.LayoutParams(dp(300),-2);size.rightMargin=dp(16);line.addView(card,size);
-        }
-    }
+    int calendarDay=java.time.LocalDate.now().getDayOfWeek().getValue();
+    private void continueWatching(LinearLayout body,JSONArray history){library.continueWatching(body,history);}
+    void clearContinueMenu(LinearLayout field){library.clearContinueMenu(field);}
+    private void home(){library.home();}
+    private void calendar(){library.calendar();}
+    private void removeContinueMenu(Anime anime,int index,boolean held){library.removeContinueMenu(anime,index,held);}
+    private void renderCalendar(LinearLayout body,List<CalendarEntry> entries){library.renderCalendar(body,entries);}
+    private void serverPreferencePicker(String id,LinearLayout field){settingsScreen.serverPreferencePicker(id,field);}
 
-    private static String episodeFromUrl(String url){
-        if(url==null||url.isBlank())return "";
-        String path=url;int query=path.indexOf('?'),hash=path.indexOf('#');if(query>=0)path=path.substring(0,query);if(hash>=0)path=path.substring(0,hash);
-        while(path.endsWith("/"))path=path.substring(0,path.length()-1);
-        String last=path.substring(Math.max(path.lastIndexOf('/'),path.lastIndexOf('-'))+1);
-        return last.matches("\\d+(?:\\.\\d+)?")?"Episodio "+last:"";
-    }
-    private CharSequence continueLabel(String title,String remaining){
-        if(remaining==null||remaining.isBlank())return title;
-        android.text.SpannableString styled=new android.text.SpannableString(title+"\n"+remaining);
-        styled.setSpan(new android.text.style.ForegroundColorSpan(TvUi.ACCENT2),title.length()+1,styled.length(),0);
-        styled.setSpan(new android.text.style.RelativeSizeSpan(0.82f),title.length()+1,styled.length(),0);
-        styled.setSpan(new android.text.style.StyleSpan(android.graphics.Typeface.BOLD),0,title.length(),0);
-        return styled;
-    }
-    private void removeContinueMenu(Anime anime,int index,boolean held){
-        LinearLayout body=column();Dialog menu=dialog("Seguir viendo",body);
-        body.addView(text("¿Quieres eliminar este episodio de Seguir viendo?",17));body.addView(text(anime.title(),15));body.addView(text("Tu progreso queda guardado.",12));
-        View remove=button("Eliminar de Seguir viendo","close",()->{store.removeContinueWatching(anime.url());menu.dismiss();refreshContinueHome(index);});remove.setTag("continue-remove");body.addView(remove);
-        View cancel=button("Cancelar",null,menu::dismiss);cancel.setTag("continue-cancel");body.addView(cancel);
-        LongOk.consumeHeldRelease(menu,held);
-    }
-    private void refreshContinueHome(int index){
-        home();TvRowsView rows=(TvRowsView)catalogView;JSONArray history=store.history();
-        if(history.length()==0){View nav=header.findViewWithTag("Inicio");if(nav!=null)nav.requestFocus();return;}
-        JSONObject next=history.optJSONObject(Math.min(index,Math.min(9,history.length()-1)));if(next==null){View nav=header.findViewWithTag("Inicio");if(nav!=null)nav.requestFocus();return;}String tag="continue:"+next.optString("url");
-        main.post(()->{if(!section.equals("Inicio")||catalogView!=rows)return;for(View item:rows.model.items)if(item instanceof TvRowsView.Rail)for(View card:((TvRowsView.Rail)item).model.items)if(tag.equals(card.getTag())){rows.restoreFocus(card);return;}});
-    }
-    private void clearContinueMenu(LinearLayout field){
-        LinearLayout body=column();Dialog menu=dialog("Limpiar Seguir viendo",body);
-        body.addView(text("¿Quieres eliminar todos los episodios de Seguir viendo?",17));body.addView(text("Tu progreso queda guardado.",12));
-        View clear=button("Limpiar Seguir viendo","close",()->{store.clearContinueWatching();((TextView)field.getChildAt(1)).setText("Sin episodios");field.setContentDescription("Limpiar Seguir viendo, Sin episodios");menu.dismiss();});clear.setTag("continue-clear-confirm");body.addView(clear);
-        View cancel=button("Cancelar",null,menu::dismiss);cancel.setTag("continue-cancel");body.addView(cancel);
-    }
-    private void home() {
-        homeHistory=homeLibraryState();
-        LinearLayout body=begin("Inicio"); title(body,"Hoy hay algo nuevo para ver","Últimos capítulos publicados");
-        if(adultMode&&Sources.ids(true).isEmpty()){sectionReady=true;TextView note=text("Modo +18 activo. A\u00fan no hay fuentes +18 instaladas.",17);note.setTextColor(TvUi.MUTED);note.setPadding(dp(8),dp(18),dp(8),dp(8));body.addView(note);return;}
-        JSONArray favorites=store.favorites();List<Anime> fresh=new ArrayList<>();for(int n=0;n<favorites.length();n++){JSONObject f=favorites.optJSONObject(n);if(f!=null&&store.hasNewEpisode(f.optString("url")))fresh.add(new Anime(f.optString("title"),f.optString("url"),f.optString("image"),"",""));}
-        if(!fresh.isEmpty()){
-            body.addView(sectionHeader("Nuevos episodios","De tus favoritos"),new LinearLayout.LayoutParams(-1,-2));LinearLayout freshRail=shelf(body);
-            for(Anime anime:fresh){String label=store.newEpisodeLabel(anime.url());View card=portrait(anime,label.isBlank()?"Nuevo episodio":label,()->showDetail(anime));if(card instanceof FrameLayout)cards.addNewBadge((FrameLayout)card);addShelfCard(freshRail,card);}
-        }
-        refreshNewEpisodes();
-        store.pruneContinueWatching();JSONArray history=store.history(); if(history.length()>0) { body.addView(sectionHeader("Seguir viendo",history.length()==1?"1 episodio en curso":history.length()+" episodios en curso"),new LinearLayout.LayoutParams(-1,-2)); continueWatching(body,history); }
-        body.addView(sectionHeader("Capítulos recientes","Estrenos de hoy"),new LinearLayout.LayoutParams(-1,-2)); TextView loading=text("Consultando estrenos…",17);loading.setTextColor(TvUi.MUTED);loading.setPadding(dp(8),dp(10),dp(4),dp(10)); body.addView(loading); int token=requestGeneration;
-        foregroundTask=io.submit(()-> { try { List<RecentEpisode> feed=recentCache.get("recent",()->List.copyOf(source.recent())); main.post(()-> { if(!valid(token))return; sectionReady=true;body.removeView(loading); LinearLayout line=null; for(int n=0;n<feed.size();n++) { RecentEpisode item=feed.get(n);store.backdrop(item.anime().url(),item.episode().image()); if(n%10==0) { if(n>0)body.addView(sectionHeader("Más capítulos recientes",""),new LinearLayout.LayoutParams(-1,-2));line=shelf(body); } View card=portrait(item.anime(),item.episode().name()+(item.published().isBlank()?"":" · "+item.published()),()->showDetail(item.anime())); addShelfCard(line,card); } if(feed.isEmpty())body.addView(text("La fuente no devolvió capítulos recientes.",17)); main.post(()->resolvePendingEntryFocus(true)); }); } catch(Exception e) { main.post(()-> { if(valid(token)) { loading.setText("No se pudieron cargar los estrenos: "+e.getMessage()); body.addView(button("Reintentar","retry",this::home)); main.post(()->resolvePendingEntryFocus(true)); } }); } });
-    }
-    private int calendarDay=java.time.LocalDate.now().getDayOfWeek().getValue();
-    private void calendar(){
-        LinearLayout body=begin("Calendario");title(body,"Calendario","Tu semana de anime · horario local referencial");TextView loading=text("Consultando horario…",17);body.addView(loading);int token=requestGeneration;
-        foregroundTask=io.submit(()->{try{List<CalendarEntry> entries=calendarCache.get("calendar",()->List.copyOf(source.calendar()));main.post(()->{if(!valid(token))return;sectionReady=true;body.removeView(loading);renderCalendar(body,entries);main.post(()->resolvePendingEntryFocus(true));});}catch(Exception e){main.post(()->{if(valid(token)){loading.setText("No se pudo consultar el calendario.");body.addView(button("Reintentar","retry",this::calendar));main.post(()->resolvePendingEntryFocus(true));}});}});
-    }
-    private LinearLayout dayTab(int day,int dateNumber){
-        String[] shortDays={"LUN","MAR","MIÉ","JUE","VIE","SÁB","DOM"};
-        LinearLayout tab=column();tab.setGravity(Gravity.CENTER);tab.setPadding(dp(8),dp(8),dp(8),dp(8));
-        TextView week=TvUi.text(this,shortDays[day-1],11,TvUi.MUTED);week.setLetterSpacing(.12f);week.setTypeface(null,android.graphics.Typeface.BOLD);week.setGravity(Gravity.CENTER);week.setTag("day-week");week.setPadding(0,0,0,dp(1));tab.addView(week);
-        TextView number=TvUi.text(this,String.valueOf(dateNumber),26,TvUi.TEXT);number.setTypeface(null,android.graphics.Typeface.BOLD);number.setGravity(Gravity.CENTER);number.setTag("day-number");number.setPadding(0,0,0,0);tab.addView(number);
-        return tab;
-    }
-    private void renderCalendar(LinearLayout body,List<CalendarEntry> entries){
-        List<View> daysContent=new ArrayList<>();String[] days={"Lunes","Martes","Miércoles","Jueves","Viernes","Sábado","Domingo"};
-        java.time.LocalDate today=java.time.LocalDate.now();java.time.LocalDate monday=today.minusDays(today.getDayOfWeek().getValue()-1);
-        TvRowsView.Rail tabsRail=new TvRowsView.Rail(this);body.addView(tabsRail,new LinearLayout.LayoutParams(-1,-2));TvRowsView.RowModel tabs=tabsRail.model;
-        int screenDp=getResources().getDisplayMetrics().widthPixels/Math.max(1,(int)getResources().getDisplayMetrics().density);int available=Math.max(dp(460),screenDp-250);int tabWidth=Math.max(dp(112),Math.min(dp(214),(available-6*dp(14))/7));
-        Runnable show=()->{
-            for(View old:daysContent)body.removeView(old);daysContent.clear();
-            List<CalendarEntry> selected=new ArrayList<>();for(CalendarEntry e:entries)if(e.day()==calendarDay)selected.add(e);
-            TextView heading=text(days[calendarDay-1]+" · "+selected.size()+" animes",23);heading.setTypeface(null,android.graphics.Typeface.BOLD);heading.setPadding(dp(8),dp(14),dp(8),dp(8));body.addView(heading);daysContent.add(heading);
-            TvRowsView.Rail rail=new TvRowsView.Rail(this);body.addView(rail);daysContent.add(rail);for(CalendarEntry e:selected)addShelfCard(rail.model,portrait(e.anime(),e.publication().isBlank()?e.label():e.publication(),()->showDetail(e.anime())));
-            if(selected.isEmpty()){TextView empty=text("Sin publicaciones en este día.",16);empty.setTextColor(TvUi.MUTED);empty.setPadding(dp(8),dp(8),dp(4),dp(10));body.addView(empty);daysContent.add(empty);}
-            List<CalendarEntry> upcoming=new ArrayList<>();for(CalendarEntry e:entries)if(e.day()!=calendarDay&&upcoming.size()<10)upcoming.add(e);
-            if(!upcoming.isEmpty()){
-                LinearLayout upcomingHead=sectionHeader("Próximos días","Resto de la semana");body.addView(upcomingHead,new LinearLayout.LayoutParams(-1,-2));daysContent.add(upcomingHead);
-                TvRowsView.Rail more=new TvRowsView.Rail(this);body.addView(more);daysContent.add(more);
-                for(CalendarEntry e:upcoming){String caption=days[Math.max(1,Math.min(7,e.day()))-1]+" · "+(e.publication().isBlank()?e.label():e.publication());addShelfCard(more.model,portrait(e.anime(),caption,()->showDetail(e.anime())));}
-            }
-            for(View v:tabs.items){
-                boolean on=Objects.equals(v.getTag(),calendarDay);v.setSelected(on);TvUi.refreshFocus(v);
-                View week=v.findViewWithTag("day-week"),number=v.findViewWithTag("day-number");
-                if(week instanceof TextView)((TextView)week).setTextColor(on?0xFFE6F4FF:TvUi.MUTED);
-                if(number instanceof TextView)((TextView)number).setTextColor(on?0xFFFFFFFF:0xFFDCE7F5);
-            }
-        };
-        for(int n=1;n<=7;n++){final int day=n;int dateNumber=monday.plusDays(n-1).getDayOfMonth();LinearLayout tab=dayTab(day,dateNumber);tab.setTag(day);tab.setContentDescription(days[n-1]+" "+dateNumber);TvUi.focus(tab);tab.setOnClickListener(v->{calendarDay=day;show.run();});tabsRail.model.addView(tab,new LinearLayout.LayoutParams(tabWidth,dp(72)));}
-        show.run();
-    }
-
-    private boolean valid(int token) { return token==requestGeneration && !isDestroyed(); }
+    boolean valid(int token) { return token==requestGeneration && !isDestroyed(); }
     private void submitSearch() { query=search.getText().toString().trim();((android.view.inputmethod.InputMethodManager)getSystemService(INPUT_METHOD_SERVICE)).hideSoftInputFromWindow(search.getWindowToken(),0);search.clearFocus();loadCatalog(1);searchButton.requestFocus(); }
     private void keyboardFallback(String message) { message(message);search.requestFocus();((android.view.inputmethod.InputMethodManager)getSystemService(INPUT_METHOD_SERVICE)).showSoftInput(search,android.view.inputmethod.InputMethodManager.SHOW_IMPLICIT); }
     private void voice() {
@@ -299,7 +210,7 @@ public class MainActivity extends Activity {
         Intent intent=new Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL,RecognizerIntent.LANGUAGE_MODEL_FREE_FORM).putExtra(RecognizerIntent.EXTRA_LANGUAGE,"es-PE").putExtra(RecognizerIntent.EXTRA_PARTIAL_RESULTS,true);voiceActive=true;speech.startListening(intent);
     }
     @Override public void onRequestPermissionsResult(int request,String[] permissions,int[] results){super.onRequestPermissionsResult(request,permissions,results);if(request==41&&voicePending){voicePending=false;if(results.length>0&&results[0]==android.content.pm.PackageManager.PERMISSION_GRANTED)voice();else keyboardFallback("Puedes buscar con el micrófono de Gboard o escribiendo.");}}
-    @Override protected void onActivityResult(int request,int result,Intent data) { super.onActivityResult(request,result,data); if(request==40 && result==RESULT_OK && data!=null) { ArrayList<String> words=data.getStringArrayListExtra(RecognizerIntent.EXTRA_RESULTS); if(words!=null && !words.isEmpty()) { search.setText(words.get(0)); query=words.get(0); loadCatalog(1); } } }
+    @Override protected void onActivityResult(int request,int result,Intent data) { super.onActivityResult(request,result,data); if(backup!=null&&backup.handleResult(request,result,data))return; if(request==40 && result==RESULT_OK && data!=null) { ArrayList<String> words=data.getStringArrayListExtra(RecognizerIntent.EXTRA_RESULTS); if(words!=null && !words.isEmpty()) { search.setText(words.get(0)); query=words.get(0); loadCatalog(1); } } }
     private void loadCatalog(int selectedPage) {
         if(selectedPage<1)return;
         boolean navigating=section.equals("Catálogo")&&selectedPage!=page;page=selectedPage;
@@ -390,18 +301,18 @@ public class MainActivity extends Activity {
         if(card!=null){pendingEntryFocus=false;rows.restoreFocus(card);return;}
         pendingEntryFocus=true;
     }
-    private void resolvePendingEntryFocus(boolean loaded){
+    void resolvePendingEntryFocus(boolean loaded){
         if(!pendingEntryFocus||detailView!=null)return;
         if(header!=null&&header.hasFocus()){View focused=root.findFocus();if(focused==null||!section.equals(String.valueOf(focused.getTag()))){pendingEntryFocus=false;return;}}
         if(catalogView instanceof TvRowsView){View card=sectionEntryCard((TvRowsView)catalogView);if(card!=null){pendingEntryFocus=false;((TvRowsView)catalogView).restoreFocus(card);return;}}
         if(loaded){pendingEntryFocus=false;if(catalogView instanceof TvRowsView)((TvRowsView)catalogView).focusContent();}
     }
-    private LinearLayout shelf(LinearLayout parent) { TvRowsView.Rail rail=new TvRowsView.Rail(this);parent.addView(rail,new LinearLayout.LayoutParams(-1,-2));return rail.model; }
+    LinearLayout shelf(LinearLayout parent) { TvRowsView.Rail rail=new TvRowsView.Rail(this);parent.addView(rail,new LinearLayout.LayoutParams(-1,-2));return rail.model; }
     private View firstFocusable(View view){if(view instanceof TvRowsView)return ((TvRowsView)view).grid;if(view.getVisibility()!=View.VISIBLE)return null;if(view.isFocusable()&&!(view instanceof ScrollView)&&!(view instanceof HorizontalScrollView))return view;if(view instanceof ViewGroup){ViewGroup group=(ViewGroup)view;for(int n=0;n<group.getChildCount();n++){View found=firstFocusable(group.getChildAt(n));if(found!=null)return found;}}return null;}
-    private View portrait(Anime anime,String subtitle,Runnable action){return cards.portrait(anime,subtitle,action);}
+    View portrait(Anime anime,String subtitle,Runnable action){return cards.portrait(anime,subtitle,action);}
     View landscape(String title,String subtitle,String url,Runnable action){return cards.landscape(title,subtitle,url,action);}
-    private void addShelfCard(LinearLayout line,View card){LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(dp(140),-2);p.setMargins(0,0,dp(16),0);line.addView(card,p);}
-    ImageView poster(String url) { ImageView view=new ImageView(this); view.setScaleType(ImageView.ScaleType.CENTER_CROP); view.setBackground(TvUi.background(this,0xFF293348,0)); view.setClipToOutline(true);artworkUrls.put(view,url);view.addOnAttachStateChangeListener(new View.OnAttachStateChangeListener(){public void onViewAttachedToWindow(View v){artworkUrls.put(view,url);image(view,url);}public void onViewDetachedFromWindow(View v){detachArtwork(view);}}); return view; }
+    void addShelfCard(LinearLayout line,View card){LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(dp(140),-2);p.setMargins(0,0,dp(16),0);line.addView(card,p);}
+    ImageView poster(String url){return artwork.poster(url);}
     void addProgress(FrameLayout card,String episode) {addProgress(card,()->episode,true);}
     void addProgress(FrameLayout card,java.util.function.Supplier<String> episodeUrl) {
         addProgress(card,episodeUrl,false);
@@ -428,39 +339,14 @@ public class MainActivity extends Activity {
     }
     void addCard(LinearLayout line,View card) { LinearLayout.LayoutParams size=new LinearLayout.LayoutParams(0,-2,1); size.setMargins(0,dp(8),dp(12),dp(8)); line.addView(card,size); }
     void pad(LinearLayout line,int count,int columns) { if(line!=null && count%columns!=0)for(int n=count%columns;n<columns;n++)line.addView(new View(this),new LinearLayout.LayoutParams(0,1,1)); }
-    void detachArtwork(ImageView view){
-        artworkKeys.remove(view);artworkLoaded.remove(view);artworkErrors.remove(view);Iterator<Map.Entry<String,List<ImageView>>> iterator=pendingImages.entrySet().iterator();
-        while(iterator.hasNext()){var entry=iterator.next();entry.getValue().remove(view);if(entry.getValue().isEmpty()){Future<?> task=artworkTasks.remove(entry.getKey());if(task!=null)task.cancel(true);iterator.remove();}}
-    }
-    private static ImageView cardPosterIn(View view){if(view instanceof ImageView&&"card-poster".equals(view.getTag()))return (ImageView)view;if(view instanceof ViewGroup){ViewGroup group=(ViewGroup)view;for(int n=0;n<group.getChildCount();n++){ImageView found=cardPosterIn(group.getChildAt(n));if(found!=null)return found;}}return null;}
-    void prefetchNeighbors(View focused,int targetWidth){
-        if(focused==null||isDestroyed())return;TvRowsView.RowModel row=null;
-        for(View current=focused;current!=null;current=current.getParent() instanceof View?(View)current.getParent():null){
-            if(current instanceof androidx.recyclerview.widget.RecyclerView){android.view.ViewParent parent=current.getParent();if(parent instanceof TvRowsView.Rail){row=((TvRowsView.Rail)parent).model;break;}}
-        }
-        if(row==null)return;int index=row.indexContaining(focused);if(index<0)return;
-        for(int offset=-2;offset<=2;offset++){if(offset==0)continue;int at=index+offset;if(at<0||at>=row.items.size())continue;ImageView poster=cardPosterIn(row.items.get(at));if(poster==null)continue;String url=artworkUrls.get(poster);if(url!=null&&!url.isBlank())prefetchImage(url,targetWidth);}
-    }
-    void prefetchImage(String url,int targetWidth){
-        if(url==null||url.isBlank()||isDestroyed())return;String key=url+"|"+targetWidth;if(images.get(key)!=null||pendingImages.containsKey(key)||artworkTasks.containsKey(key))return;
-        List<ImageView> targets=new ArrayList<>();pendingImages.put(key,targets);startArtworkLoad(key,url,targetWidth,targets);
-    }
-    private void startArtworkLoad(String key,String url,int targetWidth,List<ImageView> targets){
-        artworkTasks.put(key,art.submit(()->{android.graphics.Bitmap result=null;try{
-            byte[] data=ArtworkBytes.get(ArtworkHttp.client(this),ArtworkHttp.request(url));BitmapFactory.Options o=new BitmapFactory.Options();o.inJustDecodeBounds=true;BitmapFactory.decodeByteArray(data,0,data.length,o);o.inSampleSize=1;while(o.outWidth/(o.inSampleSize*2)>=targetWidth)o.inSampleSize*=2;o.inJustDecodeBounds=false;o.inPreferredConfig=android.graphics.Bitmap.Config.RGB_565;result=BitmapFactory.decodeByteArray(data,0,data.length,o);if(result!=null&&result.getWidth()<16){result.recycle();result=null;}if(result!=null)images.put(key,result);
-        }catch(Exception ignored){}android.graphics.Bitmap bitmap=result;main.post(()->{if(pendingImages.get(key)!=targets)return;pendingImages.remove(key);artworkTasks.remove(key);if(isDestroyed())return;List<ImageView> copy=new ArrayList<>(targets);if(bitmap!=null){for(ImageView target:copy)target.postOnAnimation(()->{if(!isDestroyed()&&target.isAttachedToWindow()&&key.equals(artworkKeys.get(target)))target.setImageBitmap(bitmap);Runnable loaded=artworkLoaded.remove(target);if(loaded!=null)loaded.run();});}else{for(ImageView target:copy){artworkLoaded.remove(target);Runnable error=artworkErrors.remove(target);if(error!=null)error.run();}}});}));
-    }
-    void image(ImageView view,String url){image(view,url,dp(180));}
-    void image(ImageView view,String url,int targetWidth){image(view,url,targetWidth,null);}
-    void image(ImageView view,String url,int targetWidth,Runnable onError){image(view,url,targetWidth,onError,null);}
-    void image(ImageView view,String url,int targetWidth,Runnable onError,Runnable onLoaded){
-        if(url==null||url.isBlank()){if(onError!=null)onError.run();return;}
-        if(isDestroyed())return;String key=url+"|"+targetWidth;if(!key.equals(artworkKeys.get(view))){detachArtwork(view);artworkKeys.put(view,key);}artworkUrls.put(view,url);if(onError!=null)artworkErrors.put(view,onError);if(onLoaded!=null)artworkLoaded.put(view,onLoaded);
-        android.graphics.Bitmap cached=images.get(key);if(cached!=null){view.setImageBitmap(cached);Runnable loaded=artworkLoaded.remove(view);if(loaded!=null)loaded.run();return;}
-        List<ImageView> waiting=pendingImages.get(key);if(waiting==null){waiting=new ArrayList<>();pendingImages.put(key,waiting);startArtworkLoad(key,url,targetWidth,waiting);}
-        if(!waiting.contains(view))waiting.add(view);
-    }
-    private void showDetail(Anime anime) {
+    void detachArtwork(ImageView view){artwork.detachArtwork(view);}
+    void prefetchNeighbors(View focused,int targetWidth){artwork.prefetchNeighbors(focused,targetWidth);}
+    void prefetchImage(String url,int targetWidth){artwork.prefetchImage(url,targetWidth);}
+    void image(ImageView view,String url){artwork.image(view,url);}
+    void image(ImageView view,String url,int targetWidth){artwork.image(view,url,targetWidth);}
+    void image(ImageView view,String url,int targetWidth,Runnable onError){artwork.image(view,url,targetWidth,onError);}
+    void image(ImageView view,String url,int targetWidth,Runnable onError,Runnable onLoaded){artwork.image(view,url,targetWidth,onError,onLoaded);}
+    void showDetail(Anime anime) {
         prefetchScore(anime.url(),anime.title());cancelForeground();cancelSuggestions();int token=++requestGeneration; header.setVisibility(View.GONE); finder.setVisibility(View.GONE); content.removeAllViews();TvRowsView rows=new TvRowsView(this);LinearLayout panel=rows.model;detailView=rows;rows.setBackgroundColor(TvUi.BG);rows.grid.setPadding(dp(24),dp(10),dp(24),0);rows.grid.setClipToPadding(false);content.addView(rows,new LinearLayout.LayoutParams(-1,-1)); TextView loading=text("Cargando "+anime.title()+"…",22);loading.setTextColor(TvUi.MUTED);loading.setPadding(dp(10),dp(18),dp(4),dp(8)); panel.addView(loading);
         foregroundTask=io.submit(()-> { try { Detail detail=Sources.forUrl(anime.url(),source,adultMode).detail(anime);String latestEpisode=detail.episodes().isEmpty()?"":detail.episodes().get(detail.episodes().size()-1).url();main.post(()-> { if(!valid(token))return; store.markLatestSeen(anime.url(),latestEpisode,detail.status()); panel.removeAllViews(); renderDetail(panel,detail,token);warmEpisode(detail,null,token); }); } catch(Exception e) { main.post(()-> { if(valid(token)) { loading.setText("No se pudo cargar: "+e.getMessage()); panel.addView(button("Reintentar","retry",()->showDetail(anime))); } }); } });
     }
@@ -498,7 +384,7 @@ public class MainActivity extends Activity {
         TextView synopsis=text(detail.description(),17);synopsis.setTag("detail-synopsis");synopsis.setTextColor(0xFFC9D5E5);synopsis.setPadding(dp(2),dp(6),dp(2),dp(8));synopsis.setLineSpacing(dp(3),1.12f);synopsis.setMaxLines(2);synopsis.setEllipsize(android.text.TextUtils.TruncateAt.END);synopsis.setVisibility(detail.description().isBlank()?View.GONE:View.VISIBLE);info.addView(synopsis,new LinearLayout.LayoutParams(-1,-2));synopsis.setContentDescription("Sinopsis: "+detail.description());LinearLayout detailActions=row();detailActions.setTag("detail-actions");detailActions.setGravity(Gravity.CENTER_VERTICAL);detailActions.setPadding(dp(2),dp(10),0,dp(2));info.addView(detailActions);
         LinearLayout identity=column();identity.setTag("detail-identity");identity.setGravity(Gravity.TOP|Gravity.END);identity.setPadding(0,0,dp(2),0);hero.addView(identity,new LinearLayout.LayoutParams(dp(118),-2));LinearLayout heart=column();heart.setTag("detail-heart-holder");refreshHeart(heart,anime);identity.addView(heart,new LinearLayout.LayoutParams(dp(48),dp(48)));LinearLayout origin=SourceBrand.badge(this,Sources.forUrl(anime.url(),source,adultMode),10);origin.setTag("detail-origin");origin.setOrientation(LinearLayout.HORIZONTAL);origin.setGravity(Gravity.CENTER);GradientDrawable originBg=TvUi.background(this,0x99101722,0);originBg.setCornerRadius(dp(14));originBg.setStroke(dp(1),0x33FFFFFF);origin.setBackground(originBg);origin.setPadding(dp(8),dp(4),dp(10),dp(4));LinearLayout.LayoutParams badgeSize=new LinearLayout.LayoutParams(-2,-2);badgeSize.topMargin=dp(10);identity.addView(origin,badgeSize);
         TextView detailRating=text("",13);detailRating.setTag("detail-rating");detailRating.setTypeface(null,android.graphics.Typeface.BOLD);detailRating.setTextColor(0xFFFFE08A);detailRating.setGravity(Gravity.CENTER);GradientDrawable detailRatingBg=TvUi.background(this,0xE61B2433,0x40FFE08A);detailRatingBg.setCornerRadius(dp(14));detailRatingBg.setStroke(dp(1),0x40FFE08A);detailRating.setBackground(detailRatingBg);detailRating.setPadding(dp(12),dp(5),dp(12),dp(5));detailRating.setVisibility(View.GONE);LinearLayout.LayoutParams detailRatingSize=new LinearLayout.LayoutParams(-2,-2);detailRatingSize.topMargin=dp(8);identity.addView(detailRating,detailRatingSize);
-        float knownScore=store.score(anime.url());if(knownScore>0)showRating(detailRating,knownScore);else requestScore(anime.url(),anime.title(),()->{float value=store.score(anime.url());if(value>0)showRating(detailRating,value);});
+        float knownScore=store.score(anime.url());showRating(detailRating,knownScore);if(knownScore<=0)requestScore(anime.url(),anime.title(),()->showRating(detailRating,store.score(anime.url())));
         if(!detail.episodes().isEmpty()){final int[] resumeIndex={0};View primary=detailButton("Reproducir · "+detail.episodes().get(0).name(),"play",()->play(detail,resumeIndex[0]));primary.setSelected(true);primary.setMinimumHeight(dp(48));primary.setPadding(dp(22),dp(10),dp(22),dp(10));observeProgress(primary,()->{int selected=0;String last=store.lastEpisode(anime.url());for(int n=0;n<detail.episodes().size();n++)if(detail.episodes().get(n).url().equals(last))selected=n;resumeIndex[0]=selected;String selectedUrl=detail.episodes().get(selected).url();String prefix=store.position(selectedUrl)>0&&!store.watched(selectedUrl)?"Reanudar · ":"Reproducir · ";((TextView)((LinearLayout)primary).getChildAt(1)).setText(prefix+detail.episodes().get(selected).name());});TvUi.refreshFocus(primary);addAction(detailActions,primary);}
         LinearLayout more=detailButton("Ver más",null,()->new AlertDialog.Builder(this).setTitle(anime.title()).setMessage(detail.description()).setPositiveButton("Cerrar",null).show());more.setMinimumHeight(dp(48));more.setPadding(dp(20),dp(10),dp(20),dp(10));more.setGravity(Gravity.CENTER_VERTICAL);addAction(detailActions,more);new EpisodeBrowser(this,panel,detail).create();
         if(detail.episodes().isEmpty())panel.addView(text("La fuente no devolvió capítulos compatibles.",18));
@@ -547,53 +433,19 @@ public class MainActivity extends Activity {
         else if(exitArmed&&android.os.SystemClock.elapsedRealtime()-lastBackPress<=EXIT_CONFIRM_MS){exitArmed=false;main.removeCallbacks(disarmExit);super.onBackPressed();}
         else {exitArmed=true;lastBackPress=android.os.SystemClock.elapsedRealtime();main.removeCallbacks(disarmExit);main.postDelayed(disarmExit,EXIT_CONFIRM_MS);message("Pulsa Atrás otra vez para salir");}
     }
-    private void showFavorites(){
-        favoriteState=favoritesScreenState();
-        JSONArray saved=store.favorites();
-        Map<String,Integer> counts=new HashMap<>();for(int n=0;n<saved.length();n++){JSONObject f=saved.optJSONObject(n);if(f!=null)counts.merge(f.optString("category","Por defecto"),1,Integer::sum);}
-        LinearLayout body=begin("Favoritos");title(body,"Favoritos","Tu colección · "+saved.length()+(saved.length()==1?" anime guardado":" animes guardados"));LinearLayout categories=shelf(body);
-        List<String> names=new ArrayList<>();names.add("Todos");names.addAll(store.categories());for(String category:names){
-            LinearLayout tab=button(category,null,()->{favoriteCategory=category;focusFavoritesTab=true;showFavorites();});
-            TextView amount=TvUi.text(this,String.valueOf(category.equals("Todos")?saved.length():counts.getOrDefault(category,0)),12,TvUi.MUTED);amount.setTypeface(null,android.graphics.Typeface.BOLD);amount.setPadding(dp(7),0,dp(3),0);amount.setGravity(Gravity.CENTER_VERTICAL);tab.addView(amount,new LinearLayout.LayoutParams(-2,-1));
-            tab.setContentDescription(category);tab.setSelected(category.equals(favoriteCategory));TvUi.refreshFocus(tab);addAction(categories,tab);
-        }
-        addAction(categories,button("Nueva categoría","heart",()->categoryInput(null)));addAction(categories,button("Gestionar","settings",this::manageCategories));
-        Map<String,String> categoryByUrl=new HashMap<>();List<Anime> items=new ArrayList<>();for(int n=0;n<saved.length();n++){JSONObject f=saved.optJSONObject(n);if(f==null)continue;String category=f.optString("category","Por defecto");categoryByUrl.put(f.optString("url"),category);if(favoriteCategory.equals("Todos")||category.equals(favoriteCategory))items.add(new Anime(f.optString("title"),f.optString("url"),f.optString("image")));}
-        if(items.isEmpty()){TextView empty=text("Guarda un anime con el corazón para verlo aquí.",18);empty.setTextColor(TvUi.MUTED);empty.setPadding(dp(8),dp(10),dp(4),dp(10));body.addView(empty);}else favoriteGrid(body,items,categoryByUrl);
-        if(focusFavoritesTab){focusFavoritesTab=false;View current=catalogView;main.post(()->{if(!section.equals("Favoritos")||catalogView!=current||!(catalogView instanceof TvRowsView))return;TvRowsView rows=(TvRowsView)catalogView;for(View item:rows.model.items)if(item instanceof TvRowsView.Rail)for(View tab:((TvRowsView.Rail)item).model.items)if(tab.isSelected()){rows.restoreFocus(tab);return;}});}
-        main.post(()->resolvePendingEntryFocus(true));
-    }
-
-    private void favoriteGrid(LinearLayout body,List<Anime> items,Map<String,String> categories){
-        int columns=Math.max(3,Math.min(6,(int)(getResources().getDisplayMetrics().widthPixels/getResources().getDisplayMetrics().density-104)/140));LinearLayout line=null;
-        for(int n=0;n<items.size();n++){Anime anime=items.get(n);if(n%columns==0){line=row();body.addView(line);}View card=portrait(anime,categories.getOrDefault(anime.url(),""),()->showDetail(anime));if(card instanceof FrameLayout&&store.hasNewEpisode(anime.url()))cards.addNewBadge((FrameLayout)card);addCard(line,card);}
-        pad(line,items.size(),columns);
-    }
-    private void categoryInput(String oldName) { EditText field=new EditText(this); field.setSingleLine(true); if(oldName!=null)field.setText(oldName); new AlertDialog.Builder(this).setTitle(oldName==null?"Nueva categoría":"Renombrar categoría").setView(field).setNegativeButton("Cancelar",null).setPositiveButton("Guardar",(d,n)-> { if(oldName==null)store.addCategory(field.getText().toString()); else store.renameCategory(oldName,field.getText().toString()); favoriteCategory="Por defecto"; showFavorites(); }).show(); }
-    private void manageCategories() { List<String> names=store.categories(); names.remove(0); if(names.isEmpty()) { categoryInput(null); return; } new AlertDialog.Builder(this).setTitle("Categorías").setItems(names.toArray(new String[0]),(d,n)->new AlertDialog.Builder(this).setTitle(names.get(n)).setItems(new String[]{"Renombrar","Eliminar y mover a Por defecto"},(x,k)-> { if(k==0)categoryInput(names.get(n)); else { store.deleteCategory(names.get(n)); favoriteCategory="Por defecto"; showFavorites(); } }).show()).show(); }
-    private Dialog dialog(String title,LinearLayout body){return TvUi.dialog(this,title,body,false);}
+    private void showFavorites(){library.showFavorites();}
+    Dialog dialog(String title,LinearLayout body){return TvUi.dialog(this,title,body,false);}
     private void showFilters(){if(filtersLoading||(filtersDialog!=null&&filtersDialog.isShowing()))return;filtersLoading=true;int token=requestGeneration,ticket=++filtersGeneration;filtersTask=controls.submit(()->{try{List<Filter> available=source.filters();main.post(()->{if(!valid(token)||ticket!=filtersGeneration)return;filtersLoading=false;Map<String,String> pending=new LinkedHashMap<>(filters);LinearLayout body=column();body.setPadding(dp(4),dp(4),dp(4),dp(4));Dialog drawer=TvUi.dialog(this,"Filtros",body,true);filtersDialog=drawer;drawer.setOnDismissListener(d->{if(filtersDialog==drawer)filtersDialog=null;});
         for(Filter f:available){int index=f.values().indexOf(pending.getOrDefault(f.key(),""));LinearLayout field=TvUi.setting(this,f.label(),index<0?"Todos":f.labels().get(index),()->{});field.setOnClickListener(v->{LinearLayout options=column();options.setPadding(dp(4),dp(4),dp(4),dp(4));Dialog picker=dialog(f.label(),options);for(int k=0;k<f.values().size();k++){final int chosen=k;dialogAction(options,f.labels().get(k),null,()->{pending.put(f.key(),f.values().get(chosen));((TextView)field.getChildAt(1)).setText(f.labels().get(chosen));picker.dismiss();});}dialogAction(options,"Cancelar","close",picker::dismiss);});LinearLayout.LayoutParams rowSize=new LinearLayout.LayoutParams(-1,-2);rowSize.bottomMargin=dp(8);body.addView(field,rowSize);}
         dialogAction(body,"Aplicar filtros","filter",()->{filters.clear();filters.putAll(pending);drawer.dismiss();loadCatalog(1);});dialogAction(body,"Limpiar","retry",()->{filters.clear();drawer.dismiss();loadCatalog(1);});dialogAction(body,"Cancelar","close",drawer::dismiss);
     });}catch(Exception e){main.post(()->{if(valid(token)&&ticket==filtersGeneration){filtersLoading=false;message("No se pudieron cargar los filtros.");}});}});}
-    private String settingsCategory="Reproducción";
-    private LinearLayout settingsTabs;
-    private void settings(){
-        LinearLayout body=begin("Ajustes");title(body,"Ajustes","Personaliza la reproducción · guardado automático");LinearLayout layout=row();layout.setPadding(dp(8),dp(8),dp(8),dp(8));body.addView(layout,new LinearLayout.LayoutParams(-1,dp(400)));
-        LinearLayout categories=column();settingsTabs=categories;categories.setPadding(0,dp(4),0,0);layout.addView(categories,new LinearLayout.LayoutParams(dp(216),-1));TvRowsView options=new TvRowsView(this);GradientDrawable optionsBg=TvUi.background(this,0xCC0E141D,0x14FFFFFF);optionsBg.setCornerRadius(dp(22));optionsBg.setStroke(dp(1),0x14FFFFFF);options.setBackground(optionsBg);options.grid.setPadding(dp(18),dp(12),dp(18),dp(12));LinearLayout.LayoutParams area=new LinearLayout.LayoutParams(0,-1,1);area.leftMargin=dp(22);layout.addView(options,area);
-        String[] names={"Reproducción","Control remoto","Fuentes","Avanzado"},icons={"play","remote","server","settings"};
-        for(int n=0;n<names.length;n++){String category=names[n];LinearLayout tab=button(category,icons[n],()->{renderSettingsCategory(category,options.model);options.focusContent();});tab.setId(View.generateViewId());tab.setTag("settings-category:"+category);tab.setGravity(Gravity.CENTER_VERTICAL);tab.setMinimumHeight(dp(60));tab.setPadding(dp(14),dp(12),dp(12),dp(12));tab.setOnFocusChangeListener((v,focused)->{if(focused){settingsCategory=category;for(int i=0;i<categories.getChildCount();i++){View t=categories.getChildAt(i);t.setSelected(t==tab);TvUi.refreshFocus(t);}renderSettingsCategory(category,options.model);}TvUi.refreshFocus(v);});tab.setSelected(category.equals(settingsCategory));TvUi.refreshFocus(tab);tab.setOnKeyListener((v,key,event)->{if(key==KeyEvent.KEYCODE_DPAD_RIGHT&&event.getAction()==KeyEvent.ACTION_DOWN){options.focusContent();return true;}return false;});LinearLayout.LayoutParams spacing=new LinearLayout.LayoutParams(-1,-2);spacing.bottomMargin=dp(10);categories.addView(tab,spacing);}
-        options.setOnKeyListener((v,key,event)->{if(key==KeyEvent.KEYCODE_DPAD_LEFT&&event.getAction()==KeyEvent.ACTION_DOWN){View tab=categories.findViewWithTag("settings-category:"+settingsCategory);if(tab!=null)tab.requestFocus();return true;}return false;});renderSettingsCategory(settingsCategory,options.model);
-    }
-    private LinearLayout settingWithIcon(String label,String value,String icon){LinearLayout field=TvUi.setting(this,label,value,()->{});TextView name=(TextView)field.getChildAt(0);field.removeView(name);LinearLayout caption=row();caption.setGravity(Gravity.CENTER_VERTICAL);caption.addView(new TvUi.Icon(this,icon),new LinearLayout.LayoutParams(dp(22),dp(22)));name.setPadding(dp(10),0,dp(6),0);name.setMaxLines(2);caption.addView(name,new LinearLayout.LayoutParams(0,-2,1));field.addView(caption,0,new LinearLayout.LayoutParams(0,-2,1));return field;}
-    private void renderSettingsCategory(String category,LinearLayout body){
-        settingsCategory=category;if(settingsTabs!=null)for(int n=0;n<settingsTabs.getChildCount();n++){View tab=settingsTabs.getChildAt(n);tab.setSelected(("settings-category:"+category).equals(tab.getTag()));TvUi.refreshFocus(tab);}body.removeAllViews();TextView heading=text(category,24);heading.setTypeface(null,android.graphics.Typeface.BOLD);heading.setPadding(dp(8),dp(6),dp(8),dp(12));body.addView(heading);
-        if(category.equals("Control remoto")){String[] keys={"backward","forward","opening","timeline"},labels={"Retroceder","Adelantar","Saltar canción","Salto en la barra"},icons={"rewind","forward","opening","speed"};for(int n=0;n<keys.length;n++){String key=keys[n],label=labels[n];LinearLayout field=settingWithIcon(label,store.seconds(key)+" seg",icons[n]);field.setOnClickListener(v->secondsPicker(key,label,field));body.addView(field);}body.addView(text("Saltar canción avanza el tiempo configurado; no detecta el opening.",12));}
-        else if(category.equals("Fuentes")){if(Sources.ids(adultMode).isEmpty()){body.addView(text("A\u00fan no hay fuentes +18 instaladas.",15));}else{body.addView(text("Servidor predeterminado por fuente",13));for(String id:Sources.ids(adultMode)){LinearLayout field=settingWithIcon("Servidor de "+Sources.create(id,adultMode).name(),serverPreferenceLabel(store.serverDefault(id)),"server");LinearLayout caption=(LinearLayout)field.getChildAt(0);caption.removeViewAt(0);caption.addView(SourceBrand.icon(this,id,24),0);field.setOnClickListener(v->serverPreferencePicker(id,field));body.addView(field);}}}
-        else if(category.equals("Avanzado")){LinearLayout texture=settingWithIcon("Salida de video alternativa",store.textureSurface()?"Activada":"Desactivada","thumbnail");texture.setOnClickListener(v->{store.textureSurface(!store.textureSurface());((TextView)texture.getChildAt(1)).setText(store.textureSurface()?"Activada":"Desactivada");});body.addView(texture);body.addView(text("Si escuchas audio pero no ves imagen, cambia la salida y vuelve a abrir el episodio.",13));LinearLayout diagnostic=settingWithIcon("Informe de reproducción","Ver diagnóstico","list");diagnostic.setOnClickListener(v->{LinearLayout report=column();report.addView(text(store.diagnostics().isBlank()?"Sin datos todavía.":store.diagnostics(),13));dialog("Diagnóstico",report);});body.addView(diagnostic);if(adultMode){LinearLayout exit=settingWithIcon("Salir del modo +18","Volver a AnimeTV","close");exit.setTag("exit-adult-mode");exit.setOnClickListener(v->confirmModeSwitch());body.addView(exit);}}
-        else {LinearLayout language=settingWithIcon("Audio preferido",PlaybackLanguages.label(store.language()),"audio");language.setOnClickListener(v->new AlertDialog.Builder(this).setTitle("Audio preferido").setItems(new String[]{"Subtitulado","Doblado","Latino","Castellano"},(d,n)->{store.language(new String[]{"SUB","DUB","LAT","CAST"}[n]);((TextView)language.getChildAt(1)).setText(PlaybackLanguages.label(store.language()));}).show());body.addView(language);LinearLayout speed=settingWithIcon("Velocidad",store.speed()+"×","speed");speed.setOnClickListener(v->{float[] speeds={.25f,.5f,.75f,1,1.25f,1.5f,1.75f,2};String[] labels=new String[speeds.length];for(int n=0;n<speeds.length;n++)labels[n]=speeds[n]+"×";new AlertDialog.Builder(this).setTitle("Velocidad de reproducción").setItems(labels,(d,n)->{store.speed(speeds[n]);((TextView)speed.getChildAt(1)).setText(store.speed()+"×");}).show();});body.addView(speed);LinearLayout clear=settingWithIcon("Limpiar Seguir viendo",store.history().length()==0?"Sin episodios":"Eliminar todos","close");clear.setTag("continue-clear-setting");clear.setOnClickListener(v->clearContinueMenu(clear));body.addView(clear);body.addView(text("En episodios con varios idiomas, primero podrás elegir el audio.",13));}
-        if(settingsTabs!=null){View tab=settingsTabs.findViewWithTag("settings-category:"+category);if(tab!=null){List<View> items=body instanceof TvRowsView.RowModel?((TvRowsView.RowModel)body).items:new ArrayList<>();for(View item:items)if(item.isFocusable())item.setNextFocusLeftId(tab.getId());}}
-    }
+    String settingsCategory="Reproducción";
+    LinearLayout settingsTabs;
+    private void settings(){settingsScreen.show();}
+    private void renderSettingsCategory(String category,LinearLayout body){settingsScreen.renderCategory(category,body);}
+    void exportBackup(){if(backup!=null)backup.exportBackup();}
+    void importBackup(){if(backup!=null)backup.importBackup();}
+    void afterBackupImport(Store.BackupSummary summary){sections.clear();homeHistory="";favoriteState="";favoriteCategory="Por defecto";focusFavoritesTab=false;refreshProgress();refreshLibrarySections();message("Copia importada: "+summary.favorites()+" favoritos, "+summary.history()+" en Seguir viendo.");}
     private void selectSource(String id){
         store.source(id);
         if(adultMode){boolean openCatalog=section.equals("Cat\u00e1logo");prepareModeSwitch();configureMode(adultMode);buildShell(openCatalog);}
@@ -622,23 +474,12 @@ public class MainActivity extends Activity {
         });
         LinearLayout panel=(LinearLayout)((ViewGroup)picker.getWindow().getDecorView().findViewById(android.R.id.content)).getChildAt(0);GradientDrawable rounded=TvUi.background(this,0xFF252831,0);rounded.setCornerRadius(dp(28));panel.setBackground(rounded);LinearLayout.LayoutParams cancelSize=new LinearLayout.LayoutParams(-1,-2);cancelSize.topMargin=dp(8);panel.addView(cancel,cancelSize);TextView heading=(TextView)panel.getChildAt(0);panel.removeView(heading);LinearLayout headingBox=column();headingBox.setGravity(Gravity.CENTER);TvUi.Icon puzzle=new TvUi.Icon(this,"puzzle");headingBox.addView(puzzle,new LinearLayout.LayoutParams(dp(28),dp(28)));heading.setGravity(Gravity.CENTER);heading.setTextSize(16);heading.setPadding(0,dp(10),0,dp(18));headingBox.addView(heading);panel.addView(headingBox,0);picker.getWindow().addFlags(android.view.WindowManager.LayoutParams.FLAG_DIM_BEHIND);picker.getWindow().setDimAmount(.7f);panel.post(()->{picker.getWindow().setLayout(Math.min(dp(480),getResources().getDisplayMetrics().widthPixels-dp(40)),Math.min(body.getMeasuredHeight()+dp(160),getResources().getDisplayMetrics().heightPixels-dp(40)));View active=body.findViewWithTag("source-choice:"+source.id());if(active!=null)active.requestFocus();});
     }
-    private String serverPreferenceLabel(String selected){return selected.equals("auto")?"Automático":selected.equals("ask")?"Elegir al reproducir":selected;}
-    private void serverPreferencePicker(String id,LinearLayout field){
-        LinearLayout options=column();Dialog picker=TvUi.dialog(this,"Servidor de "+Sources.create(id,adultMode).name(),options,true);
-        List<String> values=new ArrayList<>(List.of("auto","ask"));values.addAll(Sources.servers(id,adultMode));
-        for(String value:values){String caption=value.equals("auto")||value.equals("ask")?serverPreferenceLabel(value):PlayerActivity.serverCaption(new Server(value,"","SUB"),id);View option=button(caption,null,()->{store.serverDefault(id,value);((TextView)field.getChildAt(1)).setText(serverPreferenceLabel(value));picker.dismiss();});LinearLayout.LayoutParams spacing=new LinearLayout.LayoutParams(-1,-2);spacing.topMargin=dp(4);spacing.bottomMargin=dp(4);options.addView(option,spacing);}
-        View close=button("Cerrar","close",picker::dismiss);LinearLayout.LayoutParams closeSpacing=new LinearLayout.LayoutParams(-1,-2);closeSpacing.topMargin=dp(8);options.addView(close,closeSpacing);
-    }
-    private void secondsPicker(String key,String label,LinearLayout field){
-        LinearLayout body=column();Dialog picker=dialog(label,body);final int[] value={store.seconds(key)};TextView display=text(value[0]+" seg",25);display.setGravity(Gravity.CENTER);body.addView(display);LinearLayout actions=row();body.addView(actions);addAction(actions,button("− 5",null,()->{value[0]=Math.max(1,value[0]-5);display.setText(value[0]+" seg");}));addAction(actions,button("+ 5",null,()->{value[0]=Math.min(600,value[0]+5);display.setText(value[0]+" seg");}));
-        LinearLayout precise=row();body.addView(precise);addAction(precise,button("− 1",null,()->{value[0]=Math.max(1,value[0]-1);display.setText(value[0]+" seg");}));addAction(precise,button("+ 1",null,()->{value[0]=Math.min(600,value[0]+1);display.setText(value[0]+" seg");}));addAction(actions,button("Guardar",null,()->{store.seconds(key,value[0]);((TextView)field.getChildAt(1)).setText(value[0]+" seg");picker.dismiss();}));body.addView(button("Cancelar","close",picker::dismiss));
-    }
 
     private void addMenuAction(LinearLayout body,View control){LinearLayout.LayoutParams size=new LinearLayout.LayoutParams(-1,-2);size.topMargin=dp(6);size.bottomMargin=dp(6);body.addView(control,size);}
     private void dialogAction(LinearLayout parent,String caption,String icon,Runnable action){
         LinearLayout control=button(caption,icon,action);control.setGravity(Gravity.CENTER);LinearLayout.LayoutParams size=new LinearLayout.LayoutParams(-1,-2);size.topMargin=dp(5);size.bottomMargin=dp(5);parent.addView(control,size);
     }
-    private void message(String value) { Toast.makeText(this,value,Toast.LENGTH_LONG).show(); }
+    void message(String value) { Toast.makeText(this,value,Toast.LENGTH_LONG).show(); }
     private void applySafeArea(){root.setPadding(0,0,0,0);if(header!=null){header.setPadding(dp(32),dp(8),dp(8),0);menuExpanded(header.hasFocus());}}
     int dp(int value) { return TvUi.dp(this,value); }
     LinearLayout column() { LinearLayout view=new LinearLayout(this); view.setOrientation(LinearLayout.VERTICAL); return view; }
@@ -648,9 +489,9 @@ public class MainActivity extends Activity {
     private LinearLayout catalogAction(String label,String icon,Runnable action){LinearLayout button=button("",icon,action);button.setContentDescription(label);button.setFocusableInTouchMode(true);button.setMinimumHeight(dp(46));button.setMinimumWidth(dp(46));return button;}
     private LinearLayout detailButton(String value,String icon,Runnable action){LinearLayout view=button(value,icon,action);view.setMinimumHeight(dp(36));view.setPadding(dp(10),dp(6),dp(10),dp(6));return view;}
     LinearLayout button(String value,String icon,Runnable action) { return TvUi.button(this,value,icon,action); }
-    private void addAction(LinearLayout parent,View child) { LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(-2,-2); p.setMargins(dp(4),dp(4),dp(4),dp(4)); parent.addView(child,p); }
+    void addAction(LinearLayout parent,View child) { LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(-2,-2); p.setMargins(dp(4),dp(4),dp(4),dp(4)); parent.addView(child,p); }
     @Override protected void onPause(){voiceActive=false;if(speech!=null)speech.cancel();super.onPause();}
-    @Override protected void onDestroy() { ProtectedPages.detach(this); ++requestGeneration; cancelForeground();cancelSuggestions();suggestions.shutdownNow();controls.shutdownNow();preload.shutdownNow();io.shutdownNow();if(newEpisodesTracker!=null)newEpisodesTracker.shutdown();for(Future<?> task:artworkTasks.values())task.cancel(true);artworkTasks.clear();pendingImages.clear();artworkKeys.clear();artworkUrls.clear();artworkLoaded.clear();artworkErrors.clear();art.shutdownNow();metadata.shutdownNow();if(speech!=null)speech.destroy(); main.removeCallbacksAndMessages(null); super.onDestroy(); }
+    @Override protected void onDestroy() { ProtectedPages.detach(this); ++requestGeneration; cancelForeground();cancelSuggestions();suggestions.shutdownNow();controls.shutdownNow();preload.shutdownNow();io.shutdownNow();if(newEpisodesTracker!=null)newEpisodesTracker.shutdown();if(artwork!=null)artwork.clear();art.shutdownNow();metadata.shutdownNow();if(speech!=null)speech.destroy(); main.removeCallbacksAndMessages(null); super.onDestroy(); }
 }
 
 
