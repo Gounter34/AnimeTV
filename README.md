@@ -1,6 +1,6 @@
 # AnimeTV
 
-Aplicación nativa para Android TV, diseñada para navegar con mando. Versión estable **1.0.0**.
+Aplicación nativa para Android TV, diseñada para navegar con mando. Versión estable **1.0.1**.
 
 ## Fuentes incluidas
 
@@ -21,17 +21,17 @@ AnimeAV1, Tioanime, Latanime, AnimeLatinoHD y JKAnime vienen incluidas en el APK
 
 ## Descargar e instalar
 
-Descarga los APK desde [Releases](https://github.com/JhonQuenta/AnimeTV/releases). Versión estable: **1.0.0**, código 45.
+Descarga los APK desde [Releases](https://github.com/JhonQuenta/AnimeTV/releases). Versión estable: **1.0.1**, código 46.
 
 | Archivo | Dispositivo |
 |---|---|
-| [AnimeTV-1.0.0-armeabi-v7a.apk](https://github.com/JhonQuenta/AnimeTV/releases/download/v1.0.0/AnimeTV-1.0.0-armeabi-v7a.apk) | Android TV ARM de 32 bits, incluida Xiaomi TV 4S |
-| [AnimeTV-1.0.0-arm64-v8a.apk](https://github.com/JhonQuenta/AnimeTV/releases/download/v1.0.0/AnimeTV-1.0.0-arm64-v8a.apk) | Android TV con sistema ARM de 64 bits |
-| [AnimeTV-1.0.0-universal.apk](https://github.com/JhonQuenta/AnimeTV/releases/download/v1.0.0/AnimeTV-1.0.0-universal.apk) | Android TV ARM32 o ARM64 |
+| [AnimeTV-1.0.1-armeabi-v7a.apk](https://github.com/JhonQuenta/AnimeTV/releases/download/v1.0.1/AnimeTV-1.0.1-armeabi-v7a.apk) | Android TV ARM de 32 bits, incluida Xiaomi TV 4S |
+| [AnimeTV-1.0.1-arm64-v8a.apk](https://github.com/JhonQuenta/AnimeTV/releases/download/v1.0.1/AnimeTV-1.0.1-arm64-v8a.apk) | Android TV con sistema ARM de 64 bits |
+| [AnimeTV-1.0.1-universal.apk](https://github.com/JhonQuenta/AnimeTV/releases/download/v1.0.1/AnimeTV-1.0.1-universal.apk) | Android TV ARM32 o ARM64 |
 
 Universal significa ARM32 + ARM64: no incluye x86. La arquitectura corresponde al sistema Android, no solo al procesador. SDK mínimo 23 (Android 6). La interfaz requiere Android TV/Leanback; no es una edición para teléfonos.
 
-**Firma:** los APK oficiales están firmados con el certificado de desarrollo local del mantenedor, cuya clave privada no se publica. La 1.0.0 no comparte certificado con la 0.31.0, por lo que para instalar sobre esa versión Android pedirá desinstalar primero (se pierden favoritos, progreso y ajustes locales). Para futuras actualizaciones desde 1.0.0 conserva el mismo certificado.
+**Firma:** los APK oficiales están firmados con el certificado de desarrollo local del mantenedor, cuya clave privada no se publica. La 1.0.1 usa el mismo certificado que la 1.0.0, por lo que se instala como actualización conservando favoritos, progreso y ajustes. La 1.0.0 no comparte certificado con la 0.31.0, por lo que para instalar sobre esa versión Android pedirá desinstalar primero (se pierden favoritos, progreso y ajustes locales). Para futuras actualizaciones conserva el mismo certificado.
 
 ## Compilar
 

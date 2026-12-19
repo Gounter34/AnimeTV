@@ -2,10 +2,10 @@
 
 ## Estado del proyecto
 
-- AnimeTV: app nativa Android TV (Java) `pe.animetv`, GPL-3.0-only. `minSdk 23`, `targetSdk 35`, `compileSdk 36`; versión/código en `app/build.gradle` (actualmente `1.0.0` / `45`).
+- AnimeTV: app nativa Android TV (Java) `pe.animetv`, GPL-3.0-only. `minSdk 23`, `targetSdk 35`, `compileSdk 36`; versión/código en `app/build.gradle` (actualmente `1.0.1` / `46`).
 - UI, textos de error, README y commits en español.
 - No hay CI; toda la verificación es Gradle local. El dispositivo objetivo de pruebas manuales es una Xiaomi MiTV-MSSP3 (`armeabi-v7a`, Android 9, 2 GB, Mali-470); las pruebas Robolectric no sustituyen probar mando y reproducción en la TV.
-- La release estable `v1.0.0` está publicada en GitHub. El modo `+18` y sus fuentes (commits posteriores) están solo en local; revisa `git log origin/main..main` antes de publicar.
+- La release estable `v1.0.1` está publicada en GitHub e incluye el modo `+18`, las fuentes HentaiLA/HentaiJK/HentaiTK/123AV y las mejoras posteriores a `v1.0.0`.
 - No generes/copies APK, no hagas push ni publiques releases salvo que el usuario lo pida explícitamente.
 - El icono de HentaiLA en `app/src/main/res/drawable-nodpi/source_hentaila_mark.png` ya es el PNG 400×400 definitivo del usuario.
 
@@ -18,7 +18,7 @@
 .\gradlew.bat assembleRelease -PallAbis=true        # ARM32 + ARM64 + universal; requiere variables de firma
 ```
 
-- La release exige `ANIMETV_KEYSTORE`, `ANIMETV_STORE_PASSWORD`, `ANIMETV_KEY_ALIAS` y `ANIMETV_KEY_PASSWORD`; sin ellas falla a propósito. La `v1.0.0` oficial se firmó con el `debug.keystore` local; no cambies la firma sin avisar (una firma distinta obliga a desinstalar y pierde datos).
+- La release exige `ANIMETV_KEYSTORE`, `ANIMETV_STORE_PASSWORD`, `ANIMETV_KEY_ALIAS` y `ANIMETV_KEY_PASSWORD`; sin ellas falla a propósito. Las releases oficiales `v1.0.0` y `v1.0.1` se firmaron con el `debug.keystore` local; no cambies la firma sin avisar (una firma distinta obliga a desinstalar y pierde datos).
 - `assembleRelease` sin `-PallAbis=true` solo compila ARM32. Las salidas con splits son `app-armeabi-v7a-release.apk`, `app-arm64-v8a-release.apk` y `app-universal-release.apk`.
 - Las pruebas escriben previews en `app/build/previews`; con `-Ppreview` las escriben fuera del repo en `../redesign-verification`.
 - Usa UTF-8 sin BOM y LF (`.gitattributes`); ejecuta `git diff --check`. Al añadir/quitar tests actualiza el recuento en `README.md` (última comprobación: 386 pruebas, 0 errores de lint, 33 warnings).
