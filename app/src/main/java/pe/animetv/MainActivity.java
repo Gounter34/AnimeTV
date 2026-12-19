@@ -45,7 +45,7 @@ public class MainActivity extends Activity {
         else if(view instanceof ViewGroup){ViewGroup group=(ViewGroup)view;for(int n=0;n<group.getChildCount();n++){View found=libraryCard(group.getChildAt(n),tag);if(found!=null)return found;}}
         return null;
     }
-    private void observeProgress(View view,Runnable refresh){refresh.run();view.addOnAttachStateChangeListener(new View.OnAttachStateChangeListener(){public void onViewDetachedFromWindow(View v){progressRefresh.remove(refresh);}public void onViewAttachedToWindow(View v){if(!progressRefresh.contains(refresh))progressRefresh.add(refresh);refresh.run();}});}
+    void observeProgress(View view,Runnable refresh){refresh.run();view.addOnAttachStateChangeListener(new View.OnAttachStateChangeListener(){public void onViewDetachedFromWindow(View v){progressRefresh.remove(refresh);}public void onViewAttachedToWindow(View v){if(!progressRefresh.contains(refresh))progressRefresh.add(refresh);refresh.run();}});}
     private Recommendations recommendationLoader;
     private final ExecutorService suggestions=Executors.newSingleThreadExecutor();
     private Future<?> suggestionsTask,foregroundTask,filtersTask,warmTask;
